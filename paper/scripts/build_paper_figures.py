@@ -632,7 +632,7 @@ def build_fig5_anytime_and_pareto(summary: Dict[str, Any], ab_data: Dict[str, An
     ms_s = [d100["scratch_means"][str(i)] for i in it_s]
     gt_100 = d100["scratch_means"]["gt_final"]
 
-    ax2.plot(it_s, ms_s, color=C_ORANGE, marker="^", lw=2.0, ls="--", label="Scratch TrueALNS")
+    ax2.plot(it_s, ms_s, color=C_ORANGE, marker="^", lw=2.0, ls="--", label="Scratch ALNS")
     ax2.plot(it_p, ms_p, color=C_NAVY, marker="o", lw=2.2, label="ARGUS-BB2 + Plain ALNS")
     ax2.plot(it_p, ms_g, color=C_TEAL, marker="D", lw=1.8, ls="-.", label="ARGUS-BB2 + Guided ALNS")
     ax2.axhline(gt_100, color=C_CRIMSON, lw=1.4, ls=":", label=f"Ref-ALNS@500 ({gt_100:.2f} min)")
