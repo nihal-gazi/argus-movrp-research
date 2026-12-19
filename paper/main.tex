@@ -1,10 +1,10 @@
 % =====================================================================
 %  Global Edge Attention and Probabilistic Clustering for
 %  Multi-Drone Truck Routing
-%  IEEE journal format (IEEEtran). For a conference version, replace
-%  [journal] with [conference] and adjust the author block.
+%  IEEE conference format (IEEEtran). For a journal version, replace
+%  [conference] with [journal] and move affiliations into \thanks{}.
 % =====================================================================
-\documentclass[journal]{IEEEtran}
+\documentclass[conference]{IEEEtran}
 
 \usepackage[T1]{fontenc}
 \usepackage{cite}
@@ -36,10 +36,19 @@
 
 \title{Global Edge Attention and Probabilistic Clustering for Multi-Drone Truck Routing}
 
-\author{Ayushman~Bhattacharya
-        and~Nihal~Gazi%
-\thanks{A.~Bhattacharya and N.~Gazi are with the Department of Computer Science and Engineering, Institute of Engineering and Management, Kolkata 700091, West Bengal, India (e-mail: ayushman.elixpo@gmail.com; nihalg2006@gmail.com).}%
-\thanks{The source code, pretrained weights, and benchmark generator are available at \url{https://github.com/nihal-gazi/argus-movrp-research}.}}
+\author{
+\IEEEauthorblockN{Ayushman Bhattacharya}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering}\\
+\textit{Institute of Engineering and Management}\\
+Kolkata, India\\
+ayushman.elixpo@gmail.com}
+\and
+\IEEEauthorblockN{Nihal Gazi}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering}\\
+\textit{Institute of Engineering and Management}\\
+Kolkata, India\\
+nihalg2006@gmail.com}
+}
 
 \markboth{Manuscript submitted to IEEE}%
 {Bhattacharya and Gazi: Global Edge Attention and Probabilistic Clustering for Multi-Drone Truck Routing}
