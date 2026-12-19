@@ -101,9 +101,9 @@ def save_both(fig: plt.Figure, stem: str) -> None:
 # FIGURE 1: Architecture & Unified Causal Physics Pipeline Diagram
 # ------------------------------------------------------------------------------
 def build_fig1_architecture() -> None:
-    fig, ax = plt.subplots(figsize=(12.0, 4.4))
+    fig, ax = plt.subplots(figsize=(12.0, 3.9))
     ax.set_xlim(0, 12.0)
-    ax.set_ylim(0, 4.4)
+    ax.set_ylim(0, 3.9)
     ax.axis("off")
 
     def box(x, y, w, h, title, body, fc="#F5F8FC", ec=C_NAVY, tc=C_NAVY, title_sz=9.0, body_sz=7.4):
@@ -133,9 +133,7 @@ def build_fig1_architecture() -> None:
                     color=color, fontweight="bold",
                     bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.92), zorder=5)
 
-    # Top title banner
-    ax.text(6.0, 4.24, "ARGUS-Global + BB2-ALNS Hybrid Architecture for Multi-Drone Vehicle Routing (MD-VRP)",
-            ha="center", va="top", fontsize=10.5, fontweight="bold", color=C_DARK)
+    # No in-figure title: IEEE figures carry their title in the LaTeX caption.
 
     # Wide horizontal gaps (0.62 unit gap between boxes) so arrow labels never collide with box borders
     bw, bh, y_top = 2.40, 2.08, 1.72
@@ -143,61 +141,61 @@ def build_fig1_architecture() -> None:
 
     box(x1, y_top, bw, bh,
         "1. Edge Point Cloud",
-        "MD-VRP Graph (N=12..100)\n"
-        "Directed edges M = N(N-1)\n"
+        "MD-VRP graph ($N=12$ to $100$)\n"
+        "Directed edges $M = N(N-1)$\n"
         "26-D invariant features:\n"
-        "- Kinematics & drone elig.\n"
-        "- Out/in kNN ranks\n"
-        "- Detour & depot flows\n"
-        "Pooled train normalization",
+        "- Kinematics, drone eligibility\n"
+        "- Out/in $k$-NN ranks\n"
+        "- Detour ratios, depot axis\n"
+        "Training-set standardization",
         fc="#F3F7FB", ec=C_NAVY, tc=C_NAVY)
 
     box(x2, y_top, bw, bh,
         "2. ARGUS-Global Encoder",
-        "Linear + Pre-LN Norm\n"
-        "4x Global SDPA Layers\n"
-        "(O(M^2) unmasked attn,\n"
-        "d=128, h=4, FFN=512)\n"
-        "831,120 total params\n"
-        "Gaussian head -> R^8:\n"
-        "mu_e, log sigma_e in [-4, 2]",
+        "Linear embedding + LN\n"
+        "4 pre-LN global attention layers\n"
+        "(unmasked, $O(M^2)$,\n"
+        "$d=128$, $h=4$, $d_{ff}=512$)\n"
+        "831,120 parameters\n"
+        "Gaussian head in $\\mathbb{R}^8$:\n"
+        "$\\mu_e$, $\\log\\sigma_e \\in [-4, 2]$",
         fc="#EDF7F6", ec=C_TEAL, tc=C_TEAL)
 
     box(x3, y_top, bw, bh,
-        "3. KL Metric Manifold",
-        "Asymmetric D_KL(q_e || p_a):\n"
-        "a_T = [1,1,1,1,0,0,0,0]\n"
-        "a_D = [0,0,0,0,1,1,1,1]\n"
-        "sigma_sol=0.40, noise=1.40\n"
-        "+ kNN dispersion reg.\n"
-        "Outputs edge affinities &\n"
-        "latent uncertainty sigma_e",
+        "3. KL Latent Space",
+        "Asymmetric $D_{KL}(q_e \\| p_a)$:\n"
+        "$a_T = [1,1,1,1,0,0,0,0]$\n"
+        "$a_D = [0,0,0,0,1,1,1,1]$\n"
+        "$\\sigma_{sol}=0.40$, $\\sigma_{noise}=1.40$\n"
+        "+ $k$-NN dispersion term\n"
+        "Outputs edge affinities\n"
+        "and uncertainty $\\sigma_e$",
         fc="#FFF6EE", ec=C_ORANGE, tc="#B24A00")
 
     box(x4, y_top, bw, bh,
         "4. BB2 Decoder & ALNS",
-        "ARGUS-BB2 Backbone-2-Opt:\n"
-        "- Edge-scored truck tour\n"
-        "- Greedy sortie assignment\n"
+        "ARGUS-BB2 backbone 2-opt:\n"
+        "- KL-scored truck tour\n"
+        "- Greedy sortie insertion\n"
         "- Launch-ordered FIFO deck\n"
-        "100% feasible Iter=0\n"
-        "Plain or KL-Guided ALNS-200\n"
-        "(Worst/Shaw + Regret-2)",
+        "Feasible at iteration 0\n"
+        "Plain or guided ALNS (200 it.)\n"
+        "(worst/Shaw removal, regret-2)",
         fc="#FDF3F5", ec=C_CRIMSON, tc="#991B1B")
 
     # Lower Diagnostic / Control Box cleanly separated vertically
     box(2.15, 0.14, 7.70, 1.00,
-        "Unified Causal Physics & Calibration Controls (16,900 Verified Instances)",
-        "3-Drone FIFO Deck, Road Circuity k=1.25, Aerodynamic Climb/Cruise/Hover Power (160 Wh max)\n"
-        "Evaluated vs. ARGUS-Sparse (r=0.20), BCE-Transformer, Edge-GAT (GNN), Edge-MLP & DBSCAN",
+        "Causal Fleet Simulator and Baselines (16,900 Verified Instances)",
+        "Three drones on a FIFO deck, road circuity $\\kappa=1.25$, climb/cruise/hover power, 160 Wh battery limit\n"
+        "Compared with ARGUS-Sparse ($r=0.20$), BCE-Transformer, Edge-GAT, Edge-MLP, and DBSCAN",
         fc="#F7F7F7", ec=C_GRAY, tc=C_DARK, title_sz=8.6, body_sz=7.4)
 
     ymid = y_top + bh / 2.0
-    arrow(x1 + bw, ymid, x2, ymid, "X (Mx26)", dy=0.14)
-    arrow(x2 + bw, ymid, x3, ymid, "(mu, sigma)", dy=0.14)
+    arrow(x1 + bw, ymid, x2, ymid, "$X \\in \\mathbb{R}^{M\\times 26}$", dy=0.14)
+    arrow(x2 + bw, ymid, x3, ymid, "$(\\mu, \\sigma)$", dy=0.14)
     arrow(x3 + bw, ymid, x4, ymid, "KL scores", dy=0.14)
-    arrow(x1 + bw / 2.0, y_top, 2.15, 0.68, "Ref Edge Labels", rad=0.16, color=C_GRAY, dy=-0.22)
-    arrow(x4 + bw / 2.0, y_top, 9.85, 0.68, "Feasibility Check", rad=-0.16, color=C_GRAY, dy=-0.22)
+    arrow(x1 + bw / 2.0, y_top, 2.15, 0.68, "Reference labels", rad=0.16, color=C_GRAY, dy=-0.22)
+    arrow(x4 + bw / 2.0, y_top, 9.85, 0.68, "Feasibility check", rad=-0.16, color=C_GRAY, dy=-0.22)
 
     save_both(fig, "fig1_architecture_pipeline")
 
