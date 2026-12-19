@@ -1,6 +1,6 @@
 """
 Exports and prints all verified summary statistics from JSON result artifacts
-for exact citation in paper/elsevier_argus_movrp LaTeX tables and prose.
+for exact citation in paper/argus_movrp LaTeX tables and prose.
 """
 
 import os
@@ -14,9 +14,9 @@ RESULTS_DIR = os.path.join(REPO_ROOT, "results")
 OUT_PATH = os.path.join(PAPER_DIR, "tables", "verified_tables_dump.txt")
 
 def main() -> None:
-    with open(os.path.join(RESULTS_DIR, "elsevier_argus_global_summary.json"), "r", encoding="utf-8") as f:
+    with open(os.path.join(RESULTS_DIR, "argus_global_summary.json"), "r", encoding="utf-8") as f:
         s = json.load(f)
-    with open(os.path.join(RESULTS_DIR, "elsevier_ablations_and_significance.json"), "r", encoding="utf-8") as f:
+    with open(os.path.join(RESULTS_DIR, "ablations_and_significance.json"), "r", encoding="utf-8") as f:
         a = json.load(f)
 
     lines = []

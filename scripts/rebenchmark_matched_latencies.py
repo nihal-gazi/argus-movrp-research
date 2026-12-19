@@ -13,7 +13,7 @@ import json
 import time
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from typing import Dict, Any, List, Tuple
+from typing import Dict, Any, Tuple
 
 for _k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ.setdefault(_k, "1")
@@ -26,15 +26,15 @@ if EXP_DIR not in sys.path:
     sys.path.insert(0, EXP_DIR)
 
 from src.argus_global_encoder import ARGUSPointCloudEncoder
-from src.elsevier_dataset_gen import AirtightMultiDroneScheduler, TrueALNSSolver
-from src.elsevier_argus_pipeline import (
+from src.mdvrp_simulator import AirtightMultiDroneScheduler, TrueALNSSolver
+from src.bb2_pipeline import (
     ALL_TRAIN_SCALES,
     ALL_OOD_SCALES,
     DEFAULT_TRAIN_BATCH_SIZES,
-    resolve_elsevier_root,
+    resolve_data_root,
     load_multiscale_tensors,
-    reconstruct_elsevier_instance,
-    decode_kl_guided_elsevier,
+    reconstruct_instance,
+    decode_kl_guided,
     extract_launch_ordered_sorties,
     run_warmstart_alns_trajectory,
     run_argus_guided_alns,
@@ -47,7 +47,7 @@ def _interleaved_graph_worker(task: Tuple[Any, ...]) -> Dict[str, Any]:
     after local module warmup so CPU cache/power state is identical across comparators.
     """
     g, nf, pf, eu, ev, mu_g, ls_g, seed_scr, seed_ws, scratch_cps, warm_cps, gpu_ms = task
-    inst = reconstruct_elsevier_instance(nf, pf, g, name_prefix="latcal")
+    inst = reconstruct_instance(nf, pf, g, name_prefix="latcal")
     sched = AirtightMultiDroneScheduler(num_drones=3)
 
     # 1. Scratch TrueALNSSolver (0, 50, 200, 300, 500)
@@ -56,7 +56,7 @@ def _interleaved_graph_worker(task: Tuple[Any, ...]) -> Dict[str, Any]:
 
     # 2. ARGUS-BB2 1-shot construction + end-to-end GPU+CPU overhead
     t_b0 = time.perf_counter()
-    init_sol = decode_kl_guided_elsevier(inst, eu, ev, mu_g, ls_g, sched, apply_2opt=True)
+    init_sol = decode_kl_guided(inst, eu, ev, mu_g, ls_g, sched, apply_2opt=True)
     bb2_cpu_ms = (time.perf_counter() - t_b0) * 1000.0
     sorties_ordered = extract_launch_ordered_sorties(init_sol["drone_sorties"])
     init_payload = {"truck_tour": init_sol["truck_tour"], "drone_sorties": sorties_ordered}
@@ -93,7 +93,7 @@ def _warmup_worker(_: int) -> int:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Matched single-machine interleaved latency calibration")
-    parser.add_argument("--data_dir", type=str, default=os.path.join(EXP_DIR, "data", "elsevier_v3"))
+    parser.add_argument("--data_dir", type=str, default=os.path.join(EXP_DIR, "data", "mdvrp_v3"))
     parser.add_argument("--n_cal", type=int, default=32, help="Paired graphs per regime (multiple of workers recommended)")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--seed", type=int, default=42)
@@ -101,8 +101,8 @@ def main() -> None:
 
     t_wall0 = time.perf_counter()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    root = resolve_elsevier_root(args.data_dir)
-    ckpt_path = os.path.join(EXP_DIR, "checkpoints", "argus_global_elsevier_best.pt")
+    root = resolve_data_root(args.data_dir)
+    ckpt_path = os.path.join(EXP_DIR, "checkpoints", "argus_global_best.pt")
     res_dir = os.path.join(EXP_DIR, "results")
 
     ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
@@ -195,7 +195,7 @@ def main() -> None:
     with open(out_cal_path, "w", encoding="utf-8") as f:
         json.dump(calibrated, f, indent=2)
 
-    ab_path = os.path.join(res_dir, "elsevier_ablations_and_significance.json")
+    ab_path = os.path.join(res_dir, "ablations_and_significance.json")
     if os.path.exists(ab_path):
         with open(ab_path, "r", encoding="utf-8") as f:
             ab_data = json.load(f)

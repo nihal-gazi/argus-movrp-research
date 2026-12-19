@@ -1,0 +1,38 @@
+[project]
+name = "argus-movrp"
+version = "0.2.0"
+description = "ARGUS-Global edge attention and BB2-ALNS warm starts for multi-drone truck routing (MD-VRP)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "Ayushman Bhattacharya", email = "ayushman.elixpo@gmail.com" },
+    { name = "Nihal Gazi", email = "nihalg2006@gmail.com" },
+]
+dependencies = [
+    "torch>=2.0.0",
+    "numpy>=1.22.0",
+    "scipy>=1.8.0",
+    "scikit-learn>=1.1.0",
+    "matplotlib>=3.5.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0.0", "ruff>=0.5.0", "nbformat>=5.0"]
+
+[tool.setuptools]
+packages = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: end-to-end CLI runs (dataset generation + training); deselect with -m 'not slow'",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+# Correctness-focused rules only; style is not enforced on the research code.
+select = ["E9", "F63", "F7", "F82", "F401", "F811", "F841"]

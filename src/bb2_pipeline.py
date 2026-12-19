@@ -1,9 +1,9 @@
 """
 Multi-Scale ARGUS-Global Dataset Loader, Unified Causal Physics Decoders,
-and Warm-Start ALNS Trajectory Evaluator for Elsevier MOVRP v3 (exp_29).
+and Warm-Start ALNS Trajectory Evaluator for MD-VRP v3 (exp_29).
 
-Fixes the physics parity gap between legacy `af3ddim` schedulers and `elsevier_v3`
-by routing all downstream decoding through `elsevier_dataset_gen.evaluate_schedule`
+Fixes the physics parity gap between legacy `af3ddim` schedulers and `mdvrp_v3`
+by routing all downstream decoding through `mdvrp_simulator.evaluate_schedule`
 and `AirtightMultiDroneScheduler` (exact 0.00000m ground-truth match).
 """
 
@@ -13,19 +13,12 @@ import time
 from typing import Dict, Any, List, Tuple, Optional, Sequence
 import numpy as np
 import torch
-import torch.nn.functional as F
 
 from src.edge_cloud_dataset import (
     EdgeCloudMOVRPDataset,
-    LABEL_INCORRECT,
-    LABEL_TRUCK,
-    LABEL_DRONE,
-    build_directed_edge_pairs,
 )
-from src.elsevier_dataset_gen import (
+from src.mdvrp_simulator import (
     MOVRPInstance,
-    DroneConfig,
-    TruckConfig,
     AirtightMultiDroneScheduler,
     TrueALNSSolver,
     evaluate_schedule,
@@ -53,12 +46,12 @@ DEFAULT_TRAIN_BATCH_SIZES: Dict[int, int] = {
 }
 
 
-def resolve_elsevier_root(data_dir: str) -> str:
-    """Resolves either `<dir>` or nested `<dir>/elsevier_v3` containing `dataset_manifest.json`."""
+def resolve_data_root(data_dir: str) -> str:
+    """Resolves either `<dir>` or nested `<dir>/mdvrp_v3` containing `dataset_manifest.json`."""
     cand_direct = os.path.abspath(data_dir)
     if os.path.exists(os.path.join(cand_direct, "train", "scale_n32_train.pt")):
         return cand_direct
-    cand_nested = os.path.join(cand_direct, "elsevier_v3")
+    cand_nested = os.path.join(cand_direct, "mdvrp_v3")
     if os.path.exists(os.path.join(cand_nested, "train", "scale_n32_train.pt")):
         return cand_nested
     raise FileNotFoundError(
@@ -181,13 +174,13 @@ def encode_scale_embeddings(
     return np.concatenate(mus, axis=0), np.concatenate(lvs, axis=0)
 
 
-def reconstruct_elsevier_instance(
+def reconstruct_instance(
     node_f: np.ndarray,
     pair_f: np.ndarray,
     idx: int = 0,
-    name_prefix: str = "elsevier",
+    name_prefix: str = "mdvrp",
 ) -> MOVRPInstance:
-    """Reconstructs exact `elsevier_dataset_gen.MOVRPInstance` matching saved dataset physics to 0.00000m."""
+    """Reconstructs exact `mdvrp_simulator.MOVRPInstance` matching saved dataset physics to 0.00000m."""
     N = int(node_f.shape[0])
     return MOVRPInstance(
         name=f"{name_prefix}_n{N}_{idx}",
@@ -331,7 +324,7 @@ def _build_tour_and_promote(
     return scheduler.promote_candidates(inst, tour, [c for _, c in ranked], algo_name=algo_name)
 
 
-def decode_dbscan_elsevier(
+def decode_dbscan(
     inst: MOVRPInstance,
     edge_u: np.ndarray,
     edge_v: np.ndarray,
@@ -340,7 +333,7 @@ def decode_dbscan_elsevier(
     apply_2opt: bool = False,
 ) -> Dict[str, Any]:
     """
-    100% unsupervised DBSCAN cluster -> physical route decoder under `elsevier_dataset_gen` physics.
+    100% unsupervised DBSCAN cluster -> physical route decoder under `mdvrp_simulator` physics.
     Tests both role assignments over top-2 largest non-noise clusters using physical makespan.
     """
     non_noise = [int(c) for c in pred_clusters if int(c) >= 0]
@@ -368,7 +361,7 @@ def decode_dbscan_elsevier(
     return sol_a if float(sol_a["makespan_sec"]) <= float(sol_b["makespan_sec"]) else sol_b
 
 
-def decode_kl_guided_elsevier(
+def decode_kl_guided(
     inst: MOVRPInstance,
     edge_u: np.ndarray,
     edge_v: np.ndarray,

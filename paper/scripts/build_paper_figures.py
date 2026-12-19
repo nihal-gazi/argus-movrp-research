@@ -1,11 +1,11 @@
 """
-Reproducible Publication Figure & Verified Data Exporter for the Elsevier MD-VRP Paper.
+Reproducible Publication Figure & Verified Data Exporter for the MD-VRP Paper.
 
 Generates six publication-grade figures (both vector .pdf and 300-DPI .png) strictly from:
-  1. results/elsevier_argus_global_summary.json
-  2. results/elsevier_ablations_and_significance.json
-  3. data/elsevier_v3/dataset_manifest.json (with deterministic fallback if absent)
-  4. Real unseen N=32 instance forward pass through checkpoints/argus_global_elsevier_best.pt
+  1. results/argus_global_summary.json
+  2. results/ablations_and_significance.json
+  3. data/mdvrp_v3/dataset_manifest.json (with deterministic fallback if absent)
+  4. Real unseen N=32 instance forward pass through checkpoints/argus_global_best.pt
 
 Outputs saved to: paper/figures/
 and verified Figure 2 case metadata to: paper/tables/fig2_verified_case.json
@@ -14,8 +14,7 @@ and verified Figure 2 case metadata to: paper/tables/fig2_verified_case.json
 import os
 import sys
 import json
-import math
-from typing import Dict, Any, List, Tuple
+from typing import Dict, Any
 
 import numpy as np
 import torch
@@ -23,7 +22,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
-from sklearn.decomposition import PCA
 
 # Paths
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -43,19 +41,19 @@ if EXP_DIR not in sys.path:
 from src.argus_global_encoder import ARGUSPointCloudEncoder
 from src.dbscan_eval import compute_anchor_kl_ranking_metrics, compute_latent_separation_auroc
 from src.edge_cloud_dataset import build_directed_edge_pairs, build_edge_point_cloud
-from src.elsevier_dataset_gen import (
+from src.mdvrp_simulator import (
     AirtightMultiDroneScheduler,
     solve_instance_worker,
 )
-from src.elsevier_argus_pipeline import (
+from src.bb2_pipeline import (
     load_multiscale_tensors,
-    reconstruct_elsevier_instance,
-    decode_kl_guided_elsevier,
+    reconstruct_instance,
+    decode_kl_guided,
     extract_launch_ordered_sorties,
     run_warmstart_alns_trajectory,
 )
 
-# Colorblind-safe Okabe-Ito inspired Elsevier palette
+# Colorblind-safe Okabe-Ito inspired palette
 C_NAVY = "#004488"
 C_ORANGE = "#EE7733"
 C_TEAL = "#009988"
@@ -67,7 +65,7 @@ C_LGRAY = "#BBBBBB"
 C_DARK = "#222222"
 
 
-def set_elsevier_style() -> None:
+def set_paper_style() -> None:
     plt.rcParams.update({
         "font.family": "serif",
         "font.serif": ["DejaVu Serif", "Times New Roman", "serif"],
@@ -208,9 +206,9 @@ def build_fig1_architecture() -> None:
 # FIGURE 2: Real Unseen N=32 PCA Latent Space & Decoded MOVRP Routes
 # ------------------------------------------------------------------------------
 def build_fig2_qualitative_case() -> Dict[str, Any]:
-    elsevier_root = os.path.join(EXP_DIR, "data", "elsevier_v3")
-    pt_path = os.path.join(elsevier_root, "test_unseen", "scale_n32_test_unseen.pt")
-    ckpt_path = os.path.join(EXP_DIR, "checkpoints", "argus_global_elsevier_best.pt")
+    data_root = os.path.join(EXP_DIR, "data", "mdvrp_v3")
+    pt_path = os.path.join(data_root, "test_unseen", "scale_n32_test_unseen.pt")
+    ckpt_path = os.path.join(EXP_DIR, "checkpoints", "argus_global_best.pt")
 
     ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -226,7 +224,7 @@ def build_fig2_qualitative_case() -> Dict[str, Any]:
 
     if os.path.exists(pt_path):
         data = torch.load(pt_path, map_location="cpu", weights_only=False)
-        tens = load_multiscale_tensors(elsevier_root, "test_unseen", [32], fmean, fstd)[32]
+        tens = load_multiscale_tensors(data_root, "test_unseen", [32], fmean, fstd)[32]
         feats_norm = tens["features"].float()
         labels = tens["labels"].numpy()
         node_feats = data["node_f"].numpy()
@@ -258,12 +256,12 @@ def build_fig2_qualitative_case() -> Dict[str, Any]:
     edge_u, edge_v = np.where(~np.eye(32, dtype=bool))
 
     for g in range(n_scan):
-        inst = reconstruct_elsevier_instance(node_feats[g], pair_feats[g], idx=g, name_prefix="viz")
+        inst = reconstruct_instance(node_feats[g], pair_feats[g], idx=g, name_prefix="viz")
         rk = compute_anchor_kl_ranking_metrics(mu_np[g:g+1], lv_np[g:g+1], labels[g:g+1])
         ls = compute_latent_separation_auroc(mu_np[g], lv_np[g], labels[g])
         rk["auroc_knn_density"] = ls["auroc_knn_density"]
         rk["mean_kl_c2i"] = ls["mean_kl_c2i"]
-        bb2 = decode_kl_guided_elsevier(inst, edge_u, edge_v, mu_np[g], lv_np[g], scheduler, apply_2opt=True)
+        bb2 = decode_kl_guided(inst, edge_u, edge_v, mu_np[g], lv_np[g], scheduler, apply_2opt=True)
         sorties_dicts = extract_launch_ordered_sorties(bb2["drone_sorties"])
         if not bb2["is_feasible"] or len(sorties_dicts) < 8:
             continue
@@ -287,12 +285,12 @@ def build_fig2_qualitative_case() -> Dict[str, Any]:
 
     if chosen is None:
         g = 0
-        inst = reconstruct_elsevier_instance(node_feats[g], pair_feats[g], idx=g, name_prefix="viz")
+        inst = reconstruct_instance(node_feats[g], pair_feats[g], idx=g, name_prefix="viz")
         rk = compute_anchor_kl_ranking_metrics(mu_np[g:g+1], lv_np[g:g+1], labels[g:g+1])
         ls = compute_latent_separation_auroc(mu_np[g], lv_np[g], labels[g])
         rk["auroc_knn_density"] = ls["auroc_knn_density"]
         rk["mean_kl_c2i"] = ls["mean_kl_c2i"]
-        bb2 = decode_kl_guided_elsevier(inst, edge_u, edge_v, mu_np[g], lv_np[g], scheduler, apply_2opt=True)
+        bb2 = decode_kl_guided(inst, edge_u, edge_v, mu_np[g], lv_np[g], scheduler, apply_2opt=True)
         sorties_dicts = extract_launch_ordered_sorties(bb2["drone_sorties"])
         init_sol = {"truck_tour": bb2["truck_tour"], "drone_sorties": sorties_dicts}
         snaps = run_warmstart_alns_trajectory(inst, init_sol, checkpoint_iterations=[0, 200], seed=42 + g)
@@ -779,10 +777,10 @@ def build_fig6_significance_and_diagnostics(summary: Dict[str, Any], ab_data: Di
 
 
 def main() -> None:
-    set_elsevier_style()
-    with open(os.path.join(RESULTS_DIR, "elsevier_argus_global_summary.json"), "r", encoding="utf-8") as f:
+    set_paper_style()
+    with open(os.path.join(RESULTS_DIR, "argus_global_summary.json"), "r", encoding="utf-8") as f:
         summary = json.load(f)
-    with open(os.path.join(RESULTS_DIR, "elsevier_ablations_and_significance.json"), "r", encoding="utf-8") as f:
+    with open(os.path.join(RESULTS_DIR, "ablations_and_significance.json"), "r", encoding="utf-8") as f:
         ab_data = json.load(f)
 
     build_fig1_architecture()

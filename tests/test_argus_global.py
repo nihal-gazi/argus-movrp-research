@@ -20,8 +20,8 @@ from src.argus_global_encoder import ARGUSPointCloudEncoder
 from src.external_baselines import EdgeMLPClassifier, EdgeGATNet
 from src.kl_loss import ProbabilisticKLClusterLoss, kl_diag_gaussian, sym_jeffreys_kl
 from src.dbscan_eval import evaluate_graph_clustering, compute_latent_separation_auroc
-from src.elsevier_dataset_gen import AirtightMultiDroneScheduler, solve_instance_worker
-from src.elsevier_argus_pipeline import reconstruct_elsevier_instance, decode_dbscan_elsevier
+from src.mdvrp_simulator import AirtightMultiDroneScheduler, solve_instance_worker
+from src.bb2_pipeline import reconstruct_instance, decode_dbscan
 
 
 def test_edge_point_cloud_schema_and_labels():
@@ -105,10 +105,10 @@ def test_dbscan_metrics_and_causal_decoder():
     rec = solve_instance_worker((0, 20, 4242, "uniform", 3, (20,)))
     u_arr, v_arr, p2i = build_directed_edge_pairs(20)
     _, _, labels_gt = build_edge_point_cloud(rec["node_f"], rec["pair_f"], rec["y_0"], u_arr, v_arr, p2i)
-    inst = reconstruct_elsevier_instance(rec["node_f"], rec["pair_f"], idx=0)
+    inst = reconstruct_instance(rec["node_f"], rec["pair_f"], idx=0)
     scheduler = AirtightMultiDroneScheduler(num_drones=3)
     oracle_pred = np.where(labels_gt == 1, 0, np.where(labels_gt == 2, 1, -1))
-    sol = decode_dbscan_elsevier(inst, u_arr, v_arr, oracle_pred, scheduler, apply_2opt=False)
+    sol = decode_dbscan(inst, u_arr, v_arr, oracle_pred, scheduler, apply_2opt=False)
     assert sol["is_feasible"] and sol["makespan_min"] > 0.0
 
 

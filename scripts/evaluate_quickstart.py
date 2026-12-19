@@ -1,7 +1,7 @@
 """
 Quickstart Reviewer & Reproducibility Demo for ARGUS-Global + BB2-ALNS.
 
-Loads the pretrained flagship 50-epoch checkpoint (`checkpoints/argus_global_elsevier_best.pt`)
+Loads the pretrained flagship 50-epoch checkpoint (`checkpoints/argus_global_best.pt`)
 and evaluates 1-shot feasible `ARGUS-BB2` construction + warm-started `TrueALNSSolver`
 against cold-start `TrueALNSSolver` on freshly generated causal MOVRP graphs (no large
 pre-downloaded dataset required).
@@ -23,14 +23,13 @@ if REPO_ROOT not in sys.path:
 from src.argus_global_encoder import ARGUSPointCloudEncoder
 from src.dbscan_eval import compute_anchor_kl_ranking_metrics
 from src.edge_cloud_dataset import build_directed_edge_pairs, build_edge_point_cloud
-from src.elsevier_dataset_gen import (
+from src.mdvrp_simulator import (
     AirtightMultiDroneScheduler,
-    TrueALNSSolver,
     solve_instance_worker,
 )
-from src.elsevier_argus_pipeline import (
-    reconstruct_elsevier_instance,
-    decode_kl_guided_elsevier,
+from src.bb2_pipeline import (
+    reconstruct_instance,
+    decode_kl_guided,
     extract_launch_ordered_sorties,
     run_warmstart_alns_trajectory,
 )
@@ -45,7 +44,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=2026)
     args = parser.parse_args()
 
-    ckpt_path = os.path.join(REPO_ROOT, "checkpoints", "argus_global_elsevier_best.pt")
+    ckpt_path = os.path.join(REPO_ROOT, "checkpoints", "argus_global_best.pt")
     if not os.path.exists(ckpt_path):
         raise FileNotFoundError(f"Pretrained checkpoint not found: {ckpt_path}")
 
@@ -78,7 +77,7 @@ def main() -> None:
         for g in range(args.num_graphs):
             seed_g = args.seed + scale_n * 1000 + g
             rec = solve_instance_worker((g, scale_n, seed_g, args.distribution, 3, (args.alns_iters,)))
-            inst = reconstruct_elsevier_instance(rec["node_f"], rec["pair_f"], idx=g, name_prefix="quick")
+            inst = reconstruct_instance(rec["node_f"], rec["pair_f"], idx=g, name_prefix="quick")
 
             raw_feats, _, lbl = build_edge_point_cloud(rec["node_f"], rec["pair_f"], rec["y_0"], u_arr, v_arr, p2i)
             xb = ((torch.from_numpy(raw_feats).float() - fmean) / fstd).unsqueeze(0).to(device)
@@ -88,7 +87,7 @@ def main() -> None:
             ls_np = ls[0].cpu().numpy()
 
             rk = compute_anchor_kl_ranking_metrics(mu_np[None, :], ls_np[None, :], lbl[None, :])
-            bb2 = decode_kl_guided_elsevier(inst, u_arr, v_arr, mu_np, ls_np, scheduler, apply_2opt=True)
+            bb2 = decode_kl_guided(inst, u_arr, v_arr, mu_np, ls_np, scheduler, apply_2opt=True)
             sortie_dicts = extract_launch_ordered_sorties(bb2["drone_sorties"])
             snaps = run_warmstart_alns_trajectory(
                 inst,

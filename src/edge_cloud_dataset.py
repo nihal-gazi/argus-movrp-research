@@ -16,8 +16,8 @@ from torch.utils.data import Dataset
 
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DEFAULT_TRAIN_PT = os.path.join(REPO_ROOT, "data", "elsevier_v3", "train", "scale_n32_train.pt")
-DEFAULT_UNSEEN_PT = os.path.join(REPO_ROOT, "data", "elsevier_v3", "test_unseen", "scale_n32_test_unseen.pt")
+DEFAULT_TRAIN_PT = os.path.join(REPO_ROOT, "data", "mdvrp_v3", "train", "scale_n32_train.pt")
+DEFAULT_UNSEEN_PT = os.path.join(REPO_ROOT, "data", "mdvrp_v3", "test_unseen", "scale_n32_test_unseen.pt")
 
 LABEL_INCORRECT = 0
 LABEL_TRUCK = 1

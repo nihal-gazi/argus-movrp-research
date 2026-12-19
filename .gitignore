@@ -1,25 +1,29 @@
-# Python artifacts & caches
+# Python artifacts and caches
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+.ruff_cache/
 *.egg-info/
 dist/
 build/
+.venv/
+venv/
 
-# Generated datasets (~892 MB; regenerate locally via scripts/generate_elsevier_dataset.py)
+# Generated datasets (~892 MB; regenerate with scripts/generate_dataset.py)
 data/**/*.pt
 data/_shards/
+data/mdvrp_v3/
+data/mdvrp_v3_SMOKE/
 data/elsevier_v3/
 data/elsevier_v3_SMOKE/
-elsevier_v3/
 
-# Smoke-test & resume optimizer checkpoints (keep flagship/ablation .pt weights tracked)
+# Smoke-test and resume checkpoints (flagship and ablation weights stay tracked)
 checkpoints/*_smoke.pt
 checkpoints/*_latest*.pt
 results/*_smoke*
 
-# LaTeX build temporaries (keep compiled paper/main.pdf & sources tracked)
+# LaTeX build files (paper/main.pdf and sources stay tracked)
 paper/*.aux
 paper/*.log
 paper/*.out
@@ -29,13 +33,16 @@ paper/*.spl
 paper/*.toc
 paper/*.fls
 paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/*.xdv
 paper/compile*.log
 paper/bibtex.log
+
+# Personal drafts and notes that are not part of the repository
+*EMAIL_DRAFT*.md
 
 # IDE / OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
-paper/*.synctex.gz
-paper/*.xdv

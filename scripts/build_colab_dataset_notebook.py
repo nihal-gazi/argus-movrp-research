@@ -1,6 +1,6 @@
 """
 Builds the 100% self-contained Google Colab Notebook (`colab_dataset_generator.ipynb`)
-directly from `src/elsevier_dataset_gen.py` so Colab and local generation share one
+directly from `src/mdvrp_simulator.py` so Colab and local generation share one
 verified single source of truth with zero code duplication.
 """
 
@@ -20,13 +20,13 @@ def make_cell(cell_type: str, source: str) -> Dict[str, Any]:
 
 def build_colab_notebook(out_ipynb_path: str) -> str:
     exp_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    core_src_path = os.path.join(exp_dir, "src", "elsevier_dataset_gen.py")
+    core_src_path = os.path.join(exp_dir, "src", "mdvrp_simulator.py")
     with open(core_src_path, "r", encoding="utf-8") as f:
         core_module_code = f.read()
 
     cells: List[Dict[str, Any]] = []
 
-    c_intro = """# High-Core Causal MOVRP Dataset Generator (Springer / Elsevier ARGUS Benchmark)
+    c_intro = """# High-Core Causal MOVRP Dataset Generator (ARGUS MD-VRP Benchmark)
 
 **100% standalone, resume-safe, auto-scaling multi-core dataset builder.**  
 Zero external repositories or `pip install` steps required.
@@ -47,7 +47,7 @@ Zero external repositories or `pip install` steps required.
     c_drive = """#@title 1. Mount Google Drive & Set Output Directory
 import os
 
-OUTPUT_SUBDIR = "MOVRP_Elsevier_Dataset_v3" #@param {type:"string"}
+OUTPUT_SUBDIR = "MDVRP_Dataset_v3" #@param {type:"string"}
 
 try:
     from google.colab import drive  # type: ignore
@@ -65,7 +65,7 @@ os.makedirs(BASE_OUT_DIR, exist_ok=True)
     cells.append(make_cell("code", c_drive))
 
     c_cfg = """#@title 2. Dataset Preset & Compute Configuration Form
-PRESET = "ELSEVIER_10K_STANDARD" #@param ["SMOKE_TEST_MINI", "ELSEVIER_6K_FAST", "ELSEVIER_10K_STANDARD", "ELSEVIER_15K_MAX"]
+PRESET = "MDVRP_10K" #@param ["SMOKE_TEST_MINI", "MDVRP_6K", "MDVRP_10K", "MDVRP_15K"]
 INCLUDE_OOD_CLUSTERED_TEST = True #@param {type:"boolean"}
 CLEANUP_SHARDS_AFTER_MERGE = False #@param {type:"boolean"}
 WORKER_OVERRIDE = 0 #@param {type:"integer"}  # 0 = Auto-detect optimal cgroup + RAM-safe workers

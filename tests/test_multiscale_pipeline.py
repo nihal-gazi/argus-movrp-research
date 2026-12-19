@@ -1,9 +1,10 @@
-"""Tests for Multi-Scale Elsevier v3 ARGUS-Global pipeline, physics parity, and warm-start ALNS."""
+"""Tests for Multi-Scale MD-VRP v3 ARGUS-Global pipeline, physics parity, and warm-start ALNS."""
 
 import os
 import sys
 import subprocess
 import numpy as np
+import pytest
 import torch
 
 EXP_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -11,17 +12,17 @@ if EXP_DIR not in sys.path:
     sys.path.insert(0, EXP_DIR)
 
 from src.edge_cloud_dataset import EdgeCloudMOVRPDataset, build_directed_edge_pairs
-from src.elsevier_dataset_gen import (
+from src.mdvrp_simulator import (
     AirtightMultiDroneScheduler,
     generate_split_resumable,
     run_dataset_generation_pipeline,
 )
-from src.elsevier_argus_pipeline import (
-    resolve_elsevier_root,
+from src.bb2_pipeline import (
+    resolve_data_root,
     compute_pooled_feature_stats,
-    reconstruct_elsevier_instance,
-    decode_dbscan_elsevier,
-    decode_kl_guided_elsevier,
+    reconstruct_instance,
+    decode_dbscan,
+    decode_kl_guided,
     extract_launch_ordered_sorties,
     run_warmstart_alns_trajectory,
     run_argus_guided_alns,
@@ -29,9 +30,9 @@ from src.elsevier_argus_pipeline import (
 
 
 def _get_or_make_root(tmp_path) -> str:
-    data_dir = os.path.join(EXP_DIR, "data", "elsevier_v3")
+    data_dir = os.path.join(EXP_DIR, "data", "mdvrp_v3")
     if os.path.exists(os.path.join(data_dir, "train", "scale_n32_train.pt")):
-        return resolve_elsevier_root(data_dir)
+        return resolve_data_root(data_dir)
     # Standalone fallback when repo is freshly cloned without pre-generated data/
     mini_dir = str(tmp_path / "mini_data")
     for n in (12, 20):
@@ -57,12 +58,12 @@ def test_pooled_stats_match_exact_concat(tmp_path):
     assert torch.allclose(std_stream, std_exact, atol=1e-4)
 
 
-def test_unified_elsevier_decoders_and_warmstart_alns(tmp_path):
+def test_unified_decoders_and_warmstart_alns(tmp_path):
     root = _get_or_make_root(tmp_path)
     raw = torch.load(os.path.join(root, "val", "scale_n20_val.pt"), map_location="cpu", weights_only=False)
     nf = raw["node_f"][0].numpy()
     pf = raw["pair_f"][0].numpy()
-    inst = reconstruct_elsevier_instance(nf, pf, idx=0, name_prefix="test")
+    inst = reconstruct_instance(nf, pf, idx=0, name_prefix="test")
     u_arr, v_arr, _ = build_directed_edge_pairs(20)
     scheduler = AirtightMultiDroneScheduler(num_drones=3)
 
@@ -71,8 +72,8 @@ def test_unified_elsevier_decoders_and_warmstart_alns(tmp_path):
     ls = np.full((len(u_arr), 8), -0.5)
     preds = rng.choice([-1, 0, 1], size=len(u_arr), p=[0.9, 0.05, 0.05])
 
-    sol_db = decode_dbscan_elsevier(inst, u_arr, v_arr, preds, scheduler)
-    sol_kl = decode_kl_guided_elsevier(inst, u_arr, v_arr, mu, ls, scheduler, apply_2opt=True)
+    sol_db = decode_dbscan(inst, u_arr, v_arr, preds, scheduler)
+    sol_kl = decode_kl_guided(inst, u_arr, v_arr, mu, ls, scheduler, apply_2opt=True)
     assert sol_db["is_feasible"] and sol_db["makespan_min"] > 0.0
     assert sol_kl["is_feasible"] and sol_kl["makespan_min"] > 0.0
 
@@ -95,16 +96,17 @@ def test_launch_ordered_sorties_preserves_replay_feasibility():
     assert [x["cust_id"] for x in ordered] == [1, 4]
 
 
+@pytest.mark.slow
 def test_smoke_end_to_end_cli(tmp_path):
     data_dir = str(tmp_path / "smoke_ds_SMOKE")
     run_dataset_generation_pipeline(
         "SMOKE_TEST_MINI", out_dir=data_dir, include_ood=True, cleanup_shards=True, worker_override=2
     )
 
-    script = os.path.join(EXP_DIR, "scripts", "train_elsevier_argus_multiscale.py")
+    script = os.path.join(EXP_DIR, "scripts", "train_multiscale.py")
     subprocess.run(
         [sys.executable, script, "--data_dir", data_dir, "--smoke", "--fresh", "--warm_iters", "0,10", "--workers", "2"],
         check=True,
     )
-    assert os.path.exists(os.path.join(EXP_DIR, "results", "elsevier_argus_global_summary_smoke.json"))
-    assert os.path.exists(os.path.join(EXP_DIR, "results", "elsevier_argus_global_results_smoke.png"))
+    assert os.path.exists(os.path.join(EXP_DIR, "results", "argus_global_summary_smoke.json"))
+    assert os.path.exists(os.path.join(EXP_DIR, "results", "argus_global_results_smoke.png"))

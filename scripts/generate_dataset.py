@@ -1,5 +1,5 @@
 """
-Local High-Throughput Resumable Dataset Generator for MOVRP (Exp 29 / Elsevier).
+Local High-Throughput Resumable Dataset Generator for MOVRP (MD-VRP v3).
 
 Designed for multi-core local laptops/desktops (e.g. Ryzen 7 5825U 8C/16T, 16 GB RAM):
   - Workers stay torch-free (~50 MB RAM each, zero heavy DLL startup).
@@ -17,7 +17,7 @@ EXP_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if EXP_DIR not in sys.path:
     sys.path.insert(0, EXP_DIR)
 
-from src.elsevier_dataset_gen import (
+from src.mdvrp_simulator import (
     PRESET_PLANS,
     detect_compute_resources,
     run_worker_spawn_probe,
@@ -26,16 +26,16 @@ from src.elsevier_dataset_gen import (
 
 
 def parse_args() -> argparse.Namespace:
-    default_out = os.path.join(EXP_DIR, "data", "elsevier_v3")
+    default_out = os.path.join(EXP_DIR, "data", "mdvrp_v3")
     parser = argparse.ArgumentParser(
         description="Local Multi-Core Resumable ALNS Dataset Generator for MOVRP"
     )
     parser.add_argument(
         "--preset",
         type=str,
-        default="ELSEVIER_10K_STANDARD",
+        default="MDVRP_10K",
         choices=list(PRESET_PLANS.keys()),
-        help="Dataset size preset (default: ELSEVIER_10K_STANDARD)",
+        help="Dataset size preset (default: MDVRP_10K)",
     )
     parser.add_argument(
         "--out_dir",

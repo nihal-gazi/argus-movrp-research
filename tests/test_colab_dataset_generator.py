@@ -12,7 +12,7 @@ if EXP_DIR not in sys.path:
     sys.path.insert(0, EXP_DIR)
 
 from src.edge_cloud_dataset import EdgeCloudMOVRPDataset, LABEL_TRUCK, LABEL_DRONE, LABEL_INCORRECT
-from src import elsevier_dataset_gen as core
+from src import mdvrp_simulator as core
 
 
 def test_colab_notebook_end_to_end_smoke_and_argus_compat(tmp_path):
@@ -32,7 +32,7 @@ def test_colab_notebook_end_to_end_smoke_and_argus_compat(tmp_path):
         for idx, cell in enumerate(code_cells):
             src = "".join(cell["source"])
             if idx == 1:
-                src = src.replace('PRESET = "ELSEVIER_10K_STANDARD"', 'PRESET = "SMOKE_TEST_MINI"')
+                src = src.replace('PRESET = "MDVRP_10K"', 'PRESET = "SMOKE_TEST_MINI"')
                 src = src.replace("WORKER_OVERRIDE = 0", "WORKER_OVERRIDE = 2")
             exec(compile(src, f"<colab_cell_{idx}>", "exec"), env)
 
@@ -70,7 +70,7 @@ def test_local_cli_eta_only_and_torch_free_workers(tmp_path):
     # 1. Verify spawned ALNS workers never import torch (keeps per-worker RAM tiny on 16GB laptops)
     check_code = (
         f"import sys; sys.path.insert(0, {EXP_DIR!r}); "
-        "from src.elsevier_dataset_gen import solve_instance_worker; "
+        "from src.mdvrp_simulator import solve_instance_worker; "
         "res = solve_instance_worker((0, 12, 12345, 'uniform', 3, (10,))); "
         "assert res['makespan_min'] > 0; "
         "assert 'torch' not in sys.modules, 'Worker imported torch unexpectedly!'; "
@@ -80,7 +80,7 @@ def test_local_cli_eta_only_and_torch_free_workers(tmp_path):
     assert "TORCH_FREE_OK" in out.stdout
 
     # 2. Verify local Ryzen CLI script runs cleanly in --eta_only and full smoke modes
-    cli_path = os.path.join(EXP_DIR, "scripts", "generate_elsevier_dataset.py")
+    cli_path = os.path.join(EXP_DIR, "scripts", "generate_dataset.py")
     eta_run = subprocess.run(
         [sys.executable, cli_path, "--preset", "SMOKE_TEST_MINI", "--out_dir", str(tmp_path / "cli_out"), "--workers", "2", "--eta_only"],
         capture_output=True,

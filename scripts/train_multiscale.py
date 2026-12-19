@@ -1,13 +1,13 @@
 """
-Multi-Scale ARGUS-Global Training, Validation Tuning & Full Elsevier v3 Benchmark Suite.
+Multi-Scale ARGUS-Global Training, Validation Tuning & Full MD-VRP v3 Benchmark Suite.
 
 Trains one unified ARGUS-Global encoder (831K params, unmasked O(M^2) FlashAttention,
 Gaussian KL divergence separation in R^8 + k-NN noise dispersion) across all 15,000
-`ELSEVIER_15K_MAX` training instances (N = 12, 20, 32, 50, 75, 100), then runs:
+`MDVRP_15K` training instances (N = 12, 20, 32, 50, 75, 100), then runs:
   1. Strict validation DBSCAN hyperparameter tuning (both global & per-scale) on 850 val graphs.
   2. Full clustering, KL separation, and gain-over-random analysis on 850 `test_unseen`
      uniform graphs + 200 `test_ood_clustered` out-of-distribution graphs.
-  3. Unified `elsevier_dataset_gen` causal-physics routing & warm-start ALNS anytime curves
+  3. Unified `mdvrp_simulator` causal-physics routing & warm-start ALNS anytime curves
      vs Pure Truck 2-Opt, NN+Savings (Iter=0), and Scratch TrueALNSSolver (50..500 iters).
 """
 
@@ -18,7 +18,7 @@ import time
 import math
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from typing import Dict, Any, List, Tuple, Optional, Sequence
+from typing import Dict, Any, List, Tuple, Sequence
 
 # Guard BLAS threads so spawned ALNS evaluation workers remain lightweight
 for _k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
@@ -42,18 +42,18 @@ from src.dbscan_eval import (
     run_dbscan_single,
     compute_anchor_kl_ranking_metrics,
 )
-from src.elsevier_dataset_gen import AirtightMultiDroneScheduler, TrueALNSSolver
-from src.elsevier_argus_pipeline import (
+from src.mdvrp_simulator import AirtightMultiDroneScheduler, TrueALNSSolver
+from src.bb2_pipeline import (
     ALL_TRAIN_SCALES,
     ALL_OOD_SCALES,
     DEFAULT_TRAIN_BATCH_SIZES,
-    resolve_elsevier_root,
+    resolve_data_root,
     compute_pooled_feature_stats,
     load_multiscale_tensors,
     encode_scale_embeddings,
-    reconstruct_elsevier_instance,
-    decode_dbscan_elsevier,
-    decode_kl_guided_elsevier,
+    reconstruct_instance,
+    decode_dbscan,
+    decode_kl_guided,
     extract_launch_ordered_sorties,
     run_warmstart_alns_trajectory,
 )
@@ -62,7 +62,7 @@ from src.elsevier_argus_pipeline import (
 def _warmstart_worker(task: Tuple[Any, ...]) -> Dict[str, Any]:
     """Torch-free process worker for parallel warm-start ALNS trajectory evaluation."""
     g_idx, nf, pf, tour, sorties_raw, seed, warm_iters, overhead_ms = task
-    inst = reconstruct_elsevier_instance(nf, pf, idx=g_idx, name_prefix="eval")
+    inst = reconstruct_instance(nf, pf, idx=g_idx, name_prefix="eval")
     init_sol = {"truck_tour": tour, "drone_sorties": sorties_raw}
     snaps = run_warmstart_alns_trajectory(
         inst,
@@ -85,7 +85,7 @@ def _warmstart_worker(task: Tuple[Any, ...]) -> Dict[str, Any]:
 def _scratch_alns_worker(task: Tuple[Any, ...]) -> Dict[str, Any]:
     """Matched-CPU baseline worker running Scratch TrueALNSSolver at identical hardware load."""
     g_idx, nf, pf, seed, cps = task
-    inst = reconstruct_elsevier_instance(nf, pf, idx=g_idx, name_prefix="scratch")
+    inst = reconstruct_instance(nf, pf, idx=g_idx, name_prefix="scratch")
     solver = TrueALNSSolver(num_drones=3, iterations=max(cps))
     snaps, _ = solver.solve_trajectory(inst, checkpoint_iterations=list(cps), seed=seed)
     return {
@@ -109,7 +109,7 @@ def compute_fast_val_metrics(
     per_scale: Dict[int, Dict[str, Any]] = {}
     use_amp = device.type == "cuda"
 
-    tr_au, dr_au, sig_au, kl_gaps, losses = [], [], [], [], []
+    tr_au, dr_au, sig_au, losses = [], [], [], []
     with torch.no_grad():
         for scale_n, entry in val_data.items():
             feats = entry["features"]
@@ -558,24 +558,24 @@ def _evaluate_split_comprehensive(
         preds_glob_shared = res_glob_shared["per_graph_pred_clusters"]
 
         for g in range(G):
-            inst = reconstruct_elsevier_instance(nf_all[g], pf_all[g], idx=g, name_prefix=split_label)
+            inst = reconstruct_instance(nf_all[g], pf_all[g], idx=g, name_prefix=split_label)
 
-            sol_r = decode_dbscan_elsevier(inst, edge_u, edge_v, preds_rand[g], scheduler, apply_2opt=False)
+            sol_r = decode_dbscan(inst, edge_u, edge_v, preds_rand[g], scheduler, apply_2opt=False)
             ms_rand_db.append(float(sol_r["makespan_min"]))
 
             t_db0 = time.perf_counter()
-            sol_gdb = decode_dbscan_elsevier(inst, edge_u, edge_v, preds_glob[g], scheduler, apply_2opt=False)
+            sol_gdb = decode_dbscan(inst, edge_u, edge_v, preds_glob[g], scheduler, apply_2opt=False)
             lat_db_ms.append(gpu_ms_per_g + (time.perf_counter() - t_db0) * 1000.0)
             ms_argus_db.append(float(sol_gdb["makespan_min"]))
 
             if (p_eps, p_ms) == (s_eps, s_ms):
                 ms_argus_db_shared.append(float(sol_gdb["makespan_min"]))
             else:
-                sol_gdb_s = decode_dbscan_elsevier(inst, edge_u, edge_v, preds_glob_shared[g], scheduler, apply_2opt=False)
+                sol_gdb_s = decode_dbscan(inst, edge_u, edge_v, preds_glob_shared[g], scheduler, apply_2opt=False)
                 ms_argus_db_shared.append(float(sol_gdb_s["makespan_min"]))
 
             t_k20 = time.perf_counter()
-            sol_kl2 = decode_kl_guided_elsevier(inst, edge_u, edge_v, mu_g[g], ls_g[g], scheduler, apply_2opt=True)
+            sol_kl2 = decode_kl_guided(inst, edge_u, edge_v, mu_g[g], ls_g[g], scheduler, apply_2opt=True)
             k2_lat = gpu_ms_per_g + (time.perf_counter() - t_k20) * 1000.0
             lat_kl2_ms.append(k2_lat)
             ms_argus_kl2.append(float(sol_kl2["makespan_min"]))
@@ -711,7 +711,6 @@ def save_publication_plots(
     ax_conv, ax_au, ax_ms, ax_any = axes[0, 0], axes[0, 1], axes[1, 0], axes[1, 1]
 
     # Panel A: Training & Validation Learning Curve
-    ep_tr = [r["epoch"] for r in history]
     ep_va = [r["epoch"] for r in history if "val_truck_auroc" in r]
     ax_conv.plot(ep_va, [r["val_truck_auroc"] for r in history if "val_truck_auroc" in r], "-o", lw=2.0, ms=4, color="#1f77b4", label="Val Truck KL-AUROC")
     ax_conv.plot(ep_va, [r["val_drone_auroc"] for r in history if "val_drone_auroc" in r], "-^", lw=2.0, ms=4, color="#2ca02c", label="Val Drone KL-AUROC")
@@ -795,8 +794,8 @@ def save_publication_plots(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Multi-scale ARGUS-Global trainer & evaluator on Elsevier v3")
-    parser.add_argument("--data_dir", type=str, default=os.path.join(EXP_DIR, "data", "elsevier_v3"))
+    parser = argparse.ArgumentParser(description="Multi-scale ARGUS-Global trainer & evaluator on MD-VRP v3")
+    parser.add_argument("--data_dir", type=str, default=os.path.join(EXP_DIR, "data", "mdvrp_v3"))
     parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--seed", type=int, default=42)
@@ -809,14 +808,14 @@ def main():
 
     t_wall0 = time.perf_counter()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    root = resolve_elsevier_root(args.data_dir)
+    root = resolve_data_root(args.data_dir)
     warm_iters = tuple(int(x) for x in args.warm_iters.split(",") if x.strip())
 
     ckpt_dir = os.path.join(EXP_DIR, "checkpoints")
     res_dir = os.path.join(EXP_DIR, "results")
     suffix = "_smoke" if args.smoke else ""
-    best_ckpt = os.path.join(ckpt_dir, f"argus_global_elsevier_best{suffix}.pt")
-    latest_ckpt = os.path.join(ckpt_dir, f"argus_global_elsevier_latest{suffix}.pt")
+    best_ckpt = os.path.join(ckpt_dir, f"argus_global_best{suffix}.pt")
+    latest_ckpt = os.path.join(ckpt_dir, f"argus_global_latest{suffix}.pt")
 
     max_tr = 24 if args.smoke else None
     max_ev = 6 if args.smoke else None
@@ -931,7 +930,7 @@ def main():
             "model_params": int(sum(p.numel() for p in model_global.parameters())),
             "device": str(device),
             "precision": "bfloat16_amp_encoder_fp32_kl",
-            "scheduler_physics": "elsevier_dataset_gen.AirtightMultiDroneScheduler",
+            "scheduler_physics": "mdvrp_simulator.AirtightMultiDroneScheduler",
             "total_wall_sec": float(time.perf_counter() - t_wall0),
         },
         "val_tuned_dbscan": {
@@ -944,8 +943,8 @@ def main():
         "history": history,
     }
 
-    summary_path = os.path.join(res_dir, f"elsevier_argus_global_summary{suffix}.json")
-    plot_path = os.path.join(res_dir, f"elsevier_argus_global_results{suffix}.png")
+    summary_path = os.path.join(res_dir, f"argus_global_summary{suffix}.json")
+    plot_path = os.path.join(res_dir, f"argus_global_results{suffix}.png")
     os.makedirs(res_dir, exist_ok=True)
     with open(summary_path, "w", encoding="utf-8") as f:
         json.dump(out_summary, f, indent=2)

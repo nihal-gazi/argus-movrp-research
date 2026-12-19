@@ -1,5 +1,5 @@
 """
-elsevier_dataset_gen.py -- Lightweight Standalone Causal Physics, True Adaptive ALNS,
+mdvrp_simulator.py -- Lightweight Standalone Causal Physics, True Adaptive ALNS,
 Pre-Flight ETA Predictor & Resumable Sharded Dataset Builder.
 
 Engineered for both local high-efficiency CPU runs (e.g. Ryzen 7 5825U 8C/16T 16GB)
@@ -48,7 +48,7 @@ PRESET_PLANS: Dict[str, Dict[str, Any]] = {
         "test_checkpoints": (0, 10, 20),
         "ood_clustered_counts": {32: 2, 50: 2},
     },
-    "ELSEVIER_6K_FAST": {
+    "MDVRP_6K": {
         "scales": [12, 20, 32, 50, 75, 100],
         "train_counts": {12: 1000, 20: 1000, 32: 1500, 50: 1000, 75: 800, 100: 500},
         "val_counts":   {12: 100,  20: 100,  32: 100,  50: 100,  75: 100, 100: 50},
@@ -57,7 +57,7 @@ PRESET_PLANS: Dict[str, Dict[str, Any]] = {
         "test_checkpoints": (0, 50, 200, 300, 500),
         "ood_clustered_counts": {32: 50, 50: 50},
     },
-    "ELSEVIER_10K_STANDARD": {
+    "MDVRP_10K": {
         "scales": [12, 20, 32, 50, 75, 100],
         "train_counts": {12: 2000, 20: 2000, 32: 2500, 50: 1500, 75: 1200, 100: 800},
         "val_counts":   {12: 100,  20: 100,  32: 100,  50: 100,  75: 100,  100: 100},
@@ -66,7 +66,7 @@ PRESET_PLANS: Dict[str, Dict[str, Any]] = {
         "test_checkpoints": (0, 50, 200, 300, 500),
         "ood_clustered_counts": {32: 100, 50: 100},
     },
-    "ELSEVIER_15K_MAX": {
+    "MDVRP_15K": {
         "scales": [12, 20, 32, 50, 75, 100],
         "train_counts": {12: 2500, 20: 2500, 32: 4000, 50: 2500, 75: 2000, 100: 1500},
         "val_counts":   {12: 150,  20: 150,  32: 200,  50: 150,  75: 100,  100: 100},
@@ -76,6 +76,15 @@ PRESET_PLANS: Dict[str, Dict[str, Any]] = {
         "ood_clustered_counts": {32: 100, 50: 100},
     },
 }
+
+# Backward-compatible aliases for preset names used before the IEEE restructure.
+LEGACY_PRESET_ALIASES: Dict[str, str] = {
+    "ELSEVIER_6K_FAST": "MDVRP_6K",
+    "ELSEVIER_10K_STANDARD": "MDVRP_10K",
+    "ELSEVIER_15K_MAX": "MDVRP_15K",
+}
+for _old, _new in LEGACY_PRESET_ALIASES.items():
+    PRESET_PLANS[_old] = PRESET_PLANS[_new]
 
 
 # ==============================================================================

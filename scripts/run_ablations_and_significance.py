@@ -2,7 +2,7 @@
 Controlled Ablations (ARGUS-Global vs. ARGUS-Sparse vs. BCE-Transformer)
 and External ML/DL Baselines (Edge-GAT GNN, Pointwise Edge-MLP) +
 Statistical Significance Evaluation (Paired Wilcoxon + 95% Bootstrap CIs)
-on Unified Causal MD-VRP (`elsevier_v3`).
+on Unified Causal MD-VRP (`mdvrp_v3`).
 """
 
 import os
@@ -12,7 +12,7 @@ import time
 import math
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from typing import Dict, Any, List, Tuple, Sequence
+from typing import Dict, Any, Tuple, Sequence
 
 for _k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ.setdefault(_k, "1")
@@ -28,21 +28,21 @@ EXP_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if EXP_DIR not in sys.path:
     sys.path.insert(0, EXP_DIR)
 
-from src.edge_cloud_dataset import EdgeCloudMOVRPDataset, build_directed_edge_pairs, LABEL_INCORRECT, LABEL_TRUCK, LABEL_DRONE
+from src.edge_cloud_dataset import build_directed_edge_pairs, LABEL_TRUCK, LABEL_DRONE
 from src.argus_global_encoder import ARGUSPointCloudEncoder, SelfAttentionBlock
 from src.external_baselines import EdgeMLPClassifier, EdgeGATNet
 from src.kl_loss import ProbabilisticKLClusterLoss
 from src.dbscan_eval import compute_anchor_kl_ranking_metrics, evaluate_suite_dbscan, tune_dbscan_on_val
-from src.elsevier_dataset_gen import AirtightMultiDroneScheduler
-from src.elsevier_argus_pipeline import (
+from src.mdvrp_simulator import AirtightMultiDroneScheduler
+from src.bb2_pipeline import (
     ALL_TRAIN_SCALES,
     ALL_OOD_SCALES,
     DEFAULT_TRAIN_BATCH_SIZES,
-    resolve_elsevier_root,
+    resolve_data_root,
     compute_pooled_feature_stats,
     load_multiscale_tensors,
-    reconstruct_elsevier_instance,
-    decode_kl_guided_elsevier,
+    reconstruct_instance,
+    decode_kl_guided,
     _build_tour_and_promote,
     run_warmstart_alns_trajectory,
     run_argus_guided_alns,
@@ -309,7 +309,7 @@ def train_and_eval_ablation_variant(
                 rk = _eval_bce_probs(logits_np, lbl_np)
                 ms_list = []
                 for g in range(ent["num_graphs"]):
-                    inst = reconstruct_elsevier_instance(ent["node_f"][g], ent["pair_f"][g], g)
+                    inst = reconstruct_instance(ent["node_f"][g], ent["pair_f"][g], g)
                     lg = logits_np[g].astype(np.float64); lg -= lg.max(axis=-1, keepdims=True)
                     pr = np.exp(lg); pr /= pr.sum(axis=-1, keepdims=True)
                     cands = [
@@ -333,8 +333,8 @@ def train_and_eval_ablation_variant(
                 }
                 ms_list = []
                 for g in range(ent["num_graphs"]):
-                    inst = reconstruct_elsevier_instance(ent["node_f"][g], ent["pair_f"][g], g)
-                    best_s = decode_kl_guided_elsevier(inst, eu, ev, mu_np[g], ls_np[g], sched_phys, apply_2opt=True)
+                    inst = reconstruct_instance(ent["node_f"][g], ent["pair_f"][g], g)
+                    best_s = decode_kl_guided(inst, eu, ev, mu_np[g], ls_np[g], sched_phys, apply_2opt=True)
                     ms_list.append(float(best_s["makespan_min"]))
 
             ms_arr = np.asarray(ms_list, dtype=np.float64)
@@ -354,10 +354,10 @@ def train_and_eval_ablation_variant(
 def _flagship_alns_worker(task: Tuple[Any, ...]) -> Dict[str, Any]:
     """Runs BOTH Plain Warm-Start ALNS and ARGUS-Guided ALNS from identical BB2 init & seed."""
     g, nf, pf, eu, ev, mu_g, ls_g, seed, iters = task
-    inst = reconstruct_elsevier_instance(nf, pf, g, name_prefix="sig")
+    inst = reconstruct_instance(nf, pf, g, name_prefix="sig")
     sched = AirtightMultiDroneScheduler(num_drones=3)
     t0 = time.perf_counter()
-    init_sol = decode_kl_guided_elsevier(inst, eu, ev, mu_g, ls_g, sched, apply_2opt=True)
+    init_sol = decode_kl_guided(inst, eu, ev, mu_g, ls_g, sched, apply_2opt=True)
     ov_ms = (time.perf_counter() - t0) * 1000.0
 
     sn_plain = run_warmstart_alns_trajectory(inst, init_sol, checkpoint_iterations=iters, seed=seed, init_overhead_ms=ov_ms)
@@ -404,7 +404,7 @@ def _paired_stats(a: np.ndarray, b: np.ndarray, n_boot: int = 2000, seed: int = 
 
 def main():
     parser = argparse.ArgumentParser(description="Controlled ablations + Flagship Guided-ALNS & Wilcoxon suite")
-    parser.add_argument("--data_dir", type=str, default=os.path.join(EXP_DIR, "data", "elsevier_v3"))
+    parser.add_argument("--data_dir", type=str, default=os.path.join(EXP_DIR, "data", "mdvrp_v3"))
     parser.add_argument("--ablation_epochs", type=int, default=25)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--smoke", action="store_true")
@@ -414,7 +414,7 @@ def main():
 
     t_wall0 = time.perf_counter()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    root = resolve_elsevier_root(args.data_dir)
+    root = resolve_data_root(args.data_dir)
     res_dir = os.path.join(EXP_DIR, "results")
     ckpt_dir = os.path.join(EXP_DIR, "checkpoints")
     suffix = "_smoke" if args.smoke else ""
@@ -464,7 +464,7 @@ def main():
         del ab_splits
 
     # Part 2: Flagship 50-Epoch ARGUS-Global + BB2 + Uncertainty Destroy + Wilcoxon across ALL 1,050 Test Graphs
-    out_path = os.path.join(res_dir, f"elsevier_ablations_and_significance{suffix}.json")
+    out_path = os.path.join(res_dir, f"ablations_and_significance{suffix}.json")
     existing_out: Dict[str, Any] = {}
     if os.path.exists(out_path):
         with open(out_path, "r", encoding="utf-8") as f:
@@ -474,7 +474,7 @@ def main():
         flagship_out = existing_out.get("flagship_guided_and_significance", {})
     else:
         print("\n================ PART 2: FLAGSHIP ARGUS-GUIDED ALNS & WILCOXON SIGNIFICANCE ================")
-        best_ckpt_path = os.path.join(ckpt_dir, "argus_global_elsevier_best_smoke.pt" if args.smoke else "argus_global_elsevier_best.pt")
+        best_ckpt_path = os.path.join(ckpt_dir, "argus_global_best_smoke.pt" if args.smoke else "argus_global_best.pt")
         ckpt = torch.load(best_ckpt_path, map_location="cpu", weights_only=False)
         fmean, fstd = ckpt["feat_mean"], ckpt["feat_std"]
         model = ARGUSPointCloudEncoder(in_dim=26, d_model=128, nhead=4, num_layers=4, dim_feedforward=512, latent_dim=8, dropout=0.1, attention_mode="global").to(device)
