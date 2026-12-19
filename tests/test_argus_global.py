@@ -17,6 +17,7 @@ from src.edge_cloud_dataset import (
     LABEL_DRONE,
 )
 from src.argus_global_encoder import ARGUSPointCloudEncoder
+from src.external_baselines import EdgeMLPClassifier, EdgeGATNet
 from src.kl_loss import ProbabilisticKLClusterLoss, kl_diag_gaussian, sym_jeffreys_kl
 from src.dbscan_eval import evaluate_graph_clustering, compute_latent_separation_auroc
 from src.elsevier_dataset_gen import AirtightMultiDroneScheduler, solve_instance_worker
@@ -109,3 +110,23 @@ def test_dbscan_metrics_and_causal_decoder():
     oracle_pred = np.where(labels_gt == 1, 0, np.where(labels_gt == 2, 1, -1))
     sol = decode_dbscan_elsevier(inst, u_arr, v_arr, oracle_pred, scheduler, apply_2opt=False)
     assert sol["is_feasible"] and sol["makespan_min"] > 0.0
+
+
+def test_external_baselines_forward_and_backward():
+    torch.manual_seed(17)
+    B, N = 2, 12
+    M = N * (N - 1)
+    feats = torch.randn(B, M, 26)
+    labels = torch.zeros(B, M, dtype=torch.long)
+    labels[:, :5] = LABEL_TRUCK
+    labels[:, 5:12] = LABEL_DRONE
+
+    for model in (
+        EdgeMLPClassifier(in_dim=26, d_model=64, num_layers=2, mlp_ratio=2),
+        EdgeGATNet(in_dim=26, d_model=32, nhead=4, num_layers=2),
+    ):
+        logits = model(feats)
+        assert logits.shape == (B, M, 3)
+        loss = torch.nn.functional.cross_entropy(logits.reshape(-1, 3), labels.reshape(-1))
+        loss.backward()
+        assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters())

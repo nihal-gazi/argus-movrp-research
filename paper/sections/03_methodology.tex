@@ -10,7 +10,7 @@ Figure~\ref{fig:architecture} illustrates the complete end-to-end architecture, 
 \label{fig:architecture}
 \end{figure*}
 
-\subsection{Unified Causal MOVRP Prerequisites and Physics Model}
+\subsection{Unified Causal \texttt{MD-VRP} Prerequisites and Physics Model}
 \label{subsec:physics}
 We consider a static coordinated multi-drone vehicle routing problem defined over a directed graph $G = (V, E)$ with $N = |V|$ vertices spanning a $10\,\mathrm{km} \times 10\,\mathrm{km}$ urban service zone. Vertex $0$ denotes the origin depot sampled uniformly within $[1000, 4000]^2\,\mathrm{m}$, vertex $N-1$ denotes the terminal depot sampled uniformly within $[6000, 9000]^2\,\mathrm{m}$, and interior nodes $C = \{1, \dots, N-2\}$ represent customer deliveries. Each customer $i \in C$ carries parcel demand $q_i \sim \mathcal{U}(0.5, 2.5)\,\mathrm{kg}$ and autonomous delivery eligibility $a_i \sim \mathrm{Bernoulli}(0.80)$, enforced alongside the drone payload limit $Q_D = 2.5\,\mathrm{kg}$.
 
@@ -32,7 +32,7 @@ subject to complete customer coverage, drone eligibility and payload constraints
 
 \begin{table}[t]
 \centering
-\caption{Physical parameters of the unified causal MOVRP fleet simulator.}
+\caption{Physical parameters of the unified causal \texttt{MD-VRP} fleet simulator.}
 \label{tab:physics_params}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -63,7 +63,7 @@ Rather than encoding raw absolute node coordinates in isolation, we represent ev
     \item \textbf{Depot Incidence Indicators (4-D):} Boundary indicator flags specifying origin depot ($0$) and terminal depot ($N-1$) incidence on vertices $u$ and $v$.
     \item \textbf{Relational Geometry \& Eligibility (9-D):} Invariant neighborhood and endurance context comprising outgoing and incoming degree proximity ranks, minimum-normalized detour factors, origin-to-terminal depot flow projection, boundary clearances ($d_{0u}$ and $d_{v,N-1}$), destination aerial eligibility $a_v$, and local drone endurance feasibility ($\tau^D_{uv} \le 0.25$).
 \end{enumerate}
-Before neural processing, input tensors are standardized across all $M$ edges using pooled scalar mean $\boldsymbol{\mu}_{\text{tr}} \in \mathbb{R}^{26}$ and standard deviation $\boldsymbol{\sigma}_{\text{tr}} \in \mathbb{R}^{26}$ estimated strictly on the training set without touching validation or test instances. Supervised ground-truth labels $y_e \in \{0, 1, 2\}$ denote incorrect background edges ($0$), truck backbone links ($1$), and active drone sortie legs ($2$). Notably, structural positivity shrinks inversely with node count ($O(N^{-1})$), leaving $>98\%$ of candidate edges in class $0$ at $N=100$.
+Before neural processing, input tensors are standardized across all $M$ edges using pooled scalar mean $\boldsymbol{\mu}_{\text{tr}} \in \mathbb{R}^{26}$ and standard deviation $\boldsymbol{\sigma}_{\text{tr}} \in \mathbb{R}^{26}$ estimated strictly on the training set without touching validation or test instances. Supervised reference labels $y_e \in \{0, 1, 2\}$ denote incorrect background edges ($0$), truck backbone links ($1$), and active drone sortie legs ($2$). Notably, structural positivity shrinks inversely with node count ($O(N^{-1})$), leaving $>98\%$ of candidate edges in class $0$ at $N=100$.
 
 \subsection{Global Edge Transformer Encoder (\texttt{ARGUS-Global})}
 To resolve arbitrary multi-hop tour subtours and cross-quadrant sortie rendezvous pairings, \texttt{ARGUS-Global} replaces local spatial radius masking with unmasked $O(M^2)$ global scaled dot-product self-attention~\cite{vaswani2017attention}. Given normalized input cloud $\tilde{\mathbf{X}} \in \mathbb{R}^{B \times M \times 26}$, a linear projection embeds each directed edge to hidden dimension $d = 128$, followed by Layer Normalization and a stack of $L = 4$ Pre-LN Transformer encoder blocks with $h = 4$ attention heads ($d_k = 32$), GELU position-wise feed-forward network ($d_{\text{ff}} = 512$), and dropout $p = 0.1$:
@@ -78,7 +78,7 @@ Permutation equivariance across edge ordering is preserved by omitting positiona
 \end{equation}
 Thus every edge $e$ defines a diagonal multivariate Gaussian $q_e = \mathcal{N}(\boldsymbol{\mu}_e, \mathrm{diag}(\boldsymbol{\sigma}_e^2))$ inside $\mathbb{R}^8$.
 
-For controlled architectural comparisons, we evaluate two matched baselines sharing the exact input representation and depth: (i) \texttt{ARGUS-Sparse} (831,120 params), replicating the localized radius masking of CERN \texttt{ARGUS}~\cite{gazi2026argus} by masking attention weights whenever edge midpoint Euclidean separation exceeds $r = 0.20$ normalized units; and (ii) \texttt{BCE-Transformer} (813,955 params), replacing the Gaussian KL manifold head and probabilistic loss with a 3-class linear classification head supervised via unweighted class-rebalanced cross-entropy on edge marginals.
+For controlled architectural and external baseline comparisons on identical 26-D directed edge point clouds, we evaluate four additional models under identical training schedules, class-weighted objectives, and \texttt{ARGUS-BB2} decoding: (i) \texttt{ARGUS-Sparse} (831,120 params), replicating localized radius masking of CERN \texttt{ARGUS}~\cite{gazi2026argus} by masking attention weights whenever edge midpoint separation exceeds $r = 0.20$ normalized units; (ii) \texttt{BCE-Transformer} (813,955 params), replacing the Gaussian KL manifold head and probabilistic loss with a 3-class linear classification head supervised via unweighted class-rebalanced cross-entropy on edge marginals; (iii) \texttt{Edge-GAT (GNN)} (1,000,323 params), a 4-layer dynamic edge-augmented \texttt{GATv2} message-passing network~\cite{brody2022gatv2} ($d = 128$, $h = 4$) aggregating $O(N^2)$ node-neighborhood context with coupled edge updates before 3-class cross-entropy classification; and (iv) \texttt{Edge-MLP} (790,403 params), a purely pointwise 4-block Pre-LN residual MLP ($d = 208$) with zero cross-edge or node message passing.
 
 \subsection{Asymmetric Probabilistic KL Divergence Objective}
 \label{subsec:loss}

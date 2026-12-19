@@ -1,7 +1,8 @@
 """
-Controlled Ablations (ARGUS-Global vs ARGUS-Sparse vs Deterministic BCE-Transformer)
-and Statistical Significance Evaluation (Paired Wilcoxon + 95% Bootstrap CIs)
-on Unified Causal Elsevier MOVRP v3 (`elsevier_v3`).
+Controlled Ablations (ARGUS-Global vs. ARGUS-Sparse vs. BCE-Transformer)
+and External ML/DL Baselines (Edge-GAT GNN, Pointwise Edge-MLP) +
+Statistical Significance Evaluation (Paired Wilcoxon + 95% Bootstrap CIs)
+on Unified Causal MD-VRP (`elsevier_v3`).
 """
 
 import os
@@ -29,6 +30,7 @@ if EXP_DIR not in sys.path:
 
 from src.edge_cloud_dataset import EdgeCloudMOVRPDataset, build_directed_edge_pairs, LABEL_INCORRECT, LABEL_TRUCK, LABEL_DRONE
 from src.argus_global_encoder import ARGUSPointCloudEncoder, SelfAttentionBlock
+from src.external_baselines import EdgeMLPClassifier, EdgeGATNet
 from src.kl_loss import ProbabilisticKLClusterLoss
 from src.dbscan_eval import compute_anchor_kl_ranking_metrics, evaluate_suite_dbscan, tune_dbscan_on_val
 from src.elsevier_dataset_gen import AirtightMultiDroneScheduler
@@ -157,9 +159,16 @@ def train_and_eval_ablation_variant(
     """Trains or resumes one controlled ablation variant on identical N=32 & N=50 splits."""
     ab_batch = {32: 16, 50: 8}
     torch.manual_seed(seed); np.random.seed(seed)
+    is_point_ce = kind in ("bce", "gat", "mlp")
 
     if kind == "bce":
         model: nn.Module = BCEEdgeTransformer(in_dim=26, d_model=128, nhead=4, num_layers=4, dim_feedforward=512, dropout=0.1).to(device)
+        ce_w = torch.tensor([1.0, 15.0, 14.0], dtype=torch.float32, device=device)
+    elif kind == "gat":
+        model = EdgeGATNet(in_dim=26, d_model=128, nhead=4, num_layers=4, dropout=0.1).to(device)
+        ce_w = torch.tensor([1.0, 15.0, 14.0], dtype=torch.float32, device=device)
+    elif kind == "mlp":
+        model = EdgeMLPClassifier(in_dim=26, d_model=208, num_layers=4, mlp_ratio=2, dropout=0.1).to(device)
         ce_w = torch.tensor([1.0, 15.0, 14.0], dtype=torch.float32, device=device)
     else:
         attn_mode = "sparse" if kind == "sparse" else "global"
@@ -208,11 +217,11 @@ def train_and_eval_ablation_variant(
 
                 opt.zero_grad(set_to_none=True)
                 with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
-                    if kind == "bce":
+                    if is_point_ce:
                         logits = model(xb)
                     else:
                         mu, lv = model(xb, midpoints=mb)
-                if kind == "bce":
+                if is_point_ce:
                     loss = F.cross_entropy(logits.float().reshape(-1, 3), yb.reshape(-1), weight=ce_w)
                 else:
                     loss = kl_loss_fn(mu.float(), lv.float(), yb)["loss"]
@@ -233,13 +242,13 @@ def train_and_eval_ablation_variant(
                             xb = ent["features"][i : i + bs].to(device)
                             mb = ent["midpoints"][i : i + bs].to(device) if kind == "sparse" else None
                             with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
-                                if kind == "bce":
+                                if is_point_ce:
                                     outs_a.append(model(xb).float().cpu().numpy())
                                 else:
                                     m, l = model(xb, midpoints=mb)
                                     outs_a.append(m.float().cpu().numpy()); outs_b.append(l.float().cpu().numpy())
                         lbl_v = ent["labels"].numpy().astype(np.int64)
-                        rk = _eval_bce_probs(np.concatenate(outs_a, 0), lbl_v) if kind == "bce" else compute_anchor_kl_ranking_metrics(np.concatenate(outs_a, 0), np.concatenate(outs_b, 0), lbl_v)
+                        rk = _eval_bce_probs(np.concatenate(outs_a, 0), lbl_v) if is_point_ce else compute_anchor_kl_ranking_metrics(np.concatenate(outs_a, 0), np.concatenate(outs_b, 0), lbl_v)
                         tr_aus.append(rk["anchor_kl_truck_auroc"]); dr_aus.append(rk["anchor_kl_drone_auroc"])
                 vsc = 0.55 * float(np.mean(tr_aus)) + 0.45 * float(np.mean(dr_aus))
                 if vsc > best_score:
@@ -257,7 +266,7 @@ def train_and_eval_ablation_variant(
     model.eval()
     sched_phys = AirtightMultiDroneScheduler(num_drones=3)
     val_db_params: Dict[int, Tuple[float, int]] = {}
-    if kind != "bce":
+    if not is_point_ce:
         for sc, ent in sorted(val_data.items()):
             bs = ab_batch[sc]
             mv, lv = [], []
@@ -285,7 +294,7 @@ def train_and_eval_ablation_variant(
                     xb = ent["features"][i : i + bs].to(device)
                     mb = ent["midpoints"][i : i + bs].to(device) if kind == "sparse" else None
                     with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
-                        if kind == "bce":
+                        if is_point_ce:
                             outs_a.append(model(xb).float().cpu().numpy())
                         else:
                             m, l = model(xb, midpoints=mb)
@@ -295,7 +304,7 @@ def train_and_eval_ablation_variant(
             alns_gt = ent["makespans"]
 
             db_metrics: Dict[str, Any] = {}
-            if kind == "bce":
+            if is_point_ce:
                 logits_np = np.concatenate(outs_a, 0)
                 rk = _eval_bce_probs(logits_np, lbl_np)
                 ms_list = []
@@ -304,8 +313,8 @@ def train_and_eval_ablation_variant(
                     lg = logits_np[g].astype(np.float64); lg -= lg.max(axis=-1, keepdims=True)
                     pr = np.exp(lg); pr /= pr.sum(axis=-1, keepdims=True)
                     cands = [
-                        _build_tour_and_promote(inst, eu, ev, pr[:, 1], pr[:, 2], sched_phys, 0.45, True, "BCE-2Opt", backbone_2opt=False),
-                        _build_tour_and_promote(inst, eu, ev, pr[:, 1], pr[:, 2], sched_phys, 0.40, True, "BCE-BB2", backbone_2opt=True),
+                        _build_tour_and_promote(inst, eu, ev, pr[:, 1], pr[:, 2], sched_phys, 0.45, True, f"{variant_name}-2Opt", backbone_2opt=False),
+                        _build_tour_and_promote(inst, eu, ev, pr[:, 1], pr[:, 2], sched_phys, 0.40, True, f"{variant_name}-BB2", backbone_2opt=True),
                     ]
                     best_s = min(cands, key=lambda s: float(s["makespan_sec"]))
                     ms_list.append(float(best_s["makespan_min"]))
@@ -400,6 +409,7 @@ def main():
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--skip_ablations", action="store_true")
+    parser.add_argument("--skip_flagship", action="store_true")
     args = parser.parse_args()
 
     t_wall0 = time.perf_counter()
@@ -417,9 +427,16 @@ def main():
 
     ablation_results: Dict[str, Any] = {}
     if not args.skip_ablations:
-        print("\n================ PART 1: CONTROLLED 3-WAY ABLATION (N=32 & N=50) ================")
+        print("\n================ PART 1: CONTROLLED 5-WAY ABLATION & EXTERNAL BASELINES (N=32 & N=50) ================")
         _, _, ab_splits = _load_ablation_splits(root, (32, 50), max_tr=max_tr, max_ev=max_ev)
-        for vname, kind in [("ARGUS_Global_Matched", "global"), ("ARGUS_Sparse_CERN", "sparse"), ("BCE_Transformer_Global", "bce")]:
+        variants = [
+            ("ARGUS_Global_Matched", "global"),
+            ("ARGUS_Sparse_CERN", "sparse"),
+            ("BCE_Transformer_Global", "bce"),
+            ("Edge_GAT_GNN", "gat"),
+            ("Edge_MLP_NoAttn", "mlp"),
+        ]
+        for vname, kind in variants:
             cp = os.path.join(ckpt_dir, f"ablation_{vname.lower()}{suffix}.pt")
             ablation_results[vname] = train_and_eval_ablation_variant(
                 vname, kind, ab_splits["train"], ab_splits["val"],
@@ -427,7 +444,7 @@ def main():
                 cp, device, epochs=ab_ep, lr=1e-3, seed=42,
             )
 
-        # Paired tests comparing ARGUS-Global vs ARGUS-Sparse & BCE-Transformer on 1-shot routing
+        # Paired tests comparing ARGUS-Global against internal ablations & external baselines on 1-shot routing
         ab_stats = {}
         for sp_name in ("test_unseen", "test_ood_clustered"):
             ab_stats[sp_name] = {}
@@ -435,97 +452,110 @@ def main():
                 ms_g = np.asarray(ablation_results["ARGUS_Global_Matched"]["splits"][sp_name][sc]["per_graph_makespans"])
                 ms_s = np.asarray(ablation_results["ARGUS_Sparse_CERN"]["splits"][sp_name][sc]["per_graph_makespans"])
                 ms_b = np.asarray(ablation_results["BCE_Transformer_Global"]["splits"][sp_name][sc]["per_graph_makespans"])
+                ms_gat = np.asarray(ablation_results["Edge_GAT_GNN"]["splits"][sp_name][sc]["per_graph_makespans"])
+                ms_mlp = np.asarray(ablation_results["Edge_MLP_NoAttn"]["splits"][sp_name][sc]["per_graph_makespans"])
                 ab_stats[sp_name][sc] = {
                     "global_vs_sparse": _paired_stats(ms_g, ms_s),
                     "global_vs_bce": _paired_stats(ms_g, ms_b),
+                    "global_vs_gat": _paired_stats(ms_g, ms_gat),
+                    "global_vs_mlp": _paired_stats(ms_g, ms_mlp),
                 }
         ablation_results["paired_stats"] = ab_stats
         del ab_splits
 
     # Part 2: Flagship 50-Epoch ARGUS-Global + BB2 + Uncertainty Destroy + Wilcoxon across ALL 1,050 Test Graphs
-    print("\n================ PART 2: FLAGSHIP ARGUS-GUIDED ALNS & WILCOXON SIGNIFICANCE ================")
-    best_ckpt_path = os.path.join(ckpt_dir, "argus_global_elsevier_best_smoke.pt" if args.smoke else "argus_global_elsevier_best.pt")
-    ckpt = torch.load(best_ckpt_path, map_location="cpu", weights_only=False)
-    fmean, fstd = ckpt["feat_mean"], ckpt["feat_std"]
-    model = ARGUSPointCloudEncoder(in_dim=26, d_model=128, nhead=4, num_layers=4, dim_feedforward=512, latent_dim=8, dropout=0.1, attention_mode="global").to(device)
-    model.load_state_dict(ckpt["model_state_dict"])
-    model.eval()
+    out_path = os.path.join(res_dir, f"elsevier_ablations_and_significance{suffix}.json")
+    existing_out: Dict[str, Any] = {}
+    if os.path.exists(out_path):
+        with open(out_path, "r", encoding="utf-8") as f:
+            existing_out = json.load(f)
 
-    iters = (0, 50, 100, 150, 200)
-    flagship_out: Dict[str, Any] = {}
-    for split_name, scales in [("test_unseen", ALL_TRAIN_SCALES), ("test_ood_clustered", ALL_OOD_SCALES)]:
-        print(f"\n--- Evaluating Flagship on {split_name} ---")
-        sp_data = load_multiscale_tensors(root, split_name, scales, fmean, fstd, keep_routing_metadata=True, max_per_scale=max_ev)
-        flagship_out[split_name] = {}
-        for sc, ent in sorted(sp_data.items()):
-            G = ent["num_graphs"]
-            bs = DEFAULT_TRAIN_BATCH_SIZES.get(sc, 4)
-            mus, lss = [], []
-            with torch.no_grad():
-                for i in range(0, G, bs):
-                    with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
-                        m, l = model(ent["features"][i : i + bs].to(device))
-                    mus.append(m.float().cpu().numpy()); lss.append(l.float().cpu().numpy())
-            mu_np, ls_np = np.concatenate(mus, 0), np.concatenate(lss, 0)
+    if args.skip_flagship:
+        flagship_out = existing_out.get("flagship_guided_and_significance", {})
+    else:
+        print("\n================ PART 2: FLAGSHIP ARGUS-GUIDED ALNS & WILCOXON SIGNIFICANCE ================")
+        best_ckpt_path = os.path.join(ckpt_dir, "argus_global_elsevier_best_smoke.pt" if args.smoke else "argus_global_elsevier_best.pt")
+        ckpt = torch.load(best_ckpt_path, map_location="cpu", weights_only=False)
+        fmean, fstd = ckpt["feat_mean"], ckpt["feat_std"]
+        model = ARGUSPointCloudEncoder(in_dim=26, d_model=128, nhead=4, num_layers=4, dim_feedforward=512, latent_dim=8, dropout=0.1, attention_mode="global").to(device)
+        model.load_state_dict(ckpt["model_state_dict"])
+        model.eval()
 
-            tasks = [
-                (g, ent["node_f"][g], ent["pair_f"][g], ent["edge_u"], ent["edge_v"], mu_np[g], ls_np[g], 42 + g, iters)
-                for g in range(G)
-            ]
-            n_wrk = min(args.workers, G)
-            if n_wrk > 1 and G >= 4:
-                with ProcessPoolExecutor(max_workers=n_wrk) as ex:
-                    res = list(ex.map(_flagship_alns_worker, tasks))
-            else:
-                res = [_flagship_alns_worker(t) for t in tasks]
+        iters = (0, 50, 100, 150, 200)
+        flagship_out = {}
+        for split_name, scales in [("test_unseen", ALL_TRAIN_SCALES), ("test_ood_clustered", ALL_OOD_SCALES)]:
+            print(f"\n--- Evaluating Flagship on {split_name} ---")
+            sp_data = load_multiscale_tensors(root, split_name, scales, fmean, fstd, keep_routing_metadata=True, max_per_scale=max_ev)
+            flagship_out[split_name] = {}
+            for sc, ent in sorted(sp_data.items()):
+                G = ent["num_graphs"]
+                bs = DEFAULT_TRAIN_BATCH_SIZES.get(sc, 4)
+                mus, lss = [], []
+                with torch.no_grad():
+                    for i in range(0, G, bs):
+                        with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
+                            m, l = model(ent["features"][i : i + bs].to(device))
+                        mus.append(m.float().cpu().numpy()); lss.append(l.float().cpu().numpy())
+                mu_np, ls_np = np.concatenate(mus, 0), np.concatenate(lss, 0)
 
-            alns_gt = ent["makespans"]
-            cp_curves = ent.get("checkpoint_curves", {})
-            sc0 = cp_curves[0]["makespans"] if 0 in cp_curves else np.full(G, np.nan)
-            sc50 = cp_curves[50]["makespans"] if 50 in cp_curves else np.full(G, np.nan)
-            sc200 = cp_curves[200]["makespans"] if 200 in cp_curves else np.full(G, np.nan)
-            sc300 = cp_curves[300]["makespans"] if 300 in cp_curves else np.full(G, np.nan)
+                tasks = [
+                    (g, ent["node_f"][g], ent["pair_f"][g], ent["edge_u"], ent["edge_v"], mu_np[g], ls_np[g], 42 + g, iters)
+                    for g in range(G)
+                ]
+                n_wrk = min(args.workers, G)
+                if n_wrk > 1 and G >= 4:
+                    with ProcessPoolExecutor(max_workers=n_wrk) as ex:
+                        res = list(ex.map(_flagship_alns_worker, tasks))
+                else:
+                    res = [_flagship_alns_worker(t) for t in tasks]
 
-            plain_by_it = {it: np.asarray([r["plain"][it][0] for r in res], dtype=np.float64) for it in iters}
-            guided_by_it = {it: np.asarray([r["guided"][it][0] for r in res], dtype=np.float64) for it in iters}
-            plain_lat_it = {it: float(np.mean([r["plain"][it][1] for r in res])) for it in iters}
-            guided_lat_it = {it: float(np.mean([r["guided"][it][1] for r in res])) for it in iters}
+                alns_gt = ent["makespans"]
+                cp_curves = ent.get("checkpoint_curves", {})
+                sc0 = cp_curves[0]["makespans"] if 0 in cp_curves else np.full(G, np.nan)
+                sc50 = cp_curves[50]["makespans"] if 50 in cp_curves else np.full(G, np.nan)
+                sc200 = cp_curves[200]["makespans"] if 200 in cp_curves else np.full(G, np.nan)
+                sc300 = cp_curves[300]["makespans"] if 300 in cp_curves else np.full(G, np.nan)
 
-            stats = {
-                "bb2_init_vs_scratch0": _paired_stats(guided_by_it[0], sc0),
-                "plain50_vs_scratch50": _paired_stats(plain_by_it[50], sc50),
-                "guided50_vs_scratch50": _paired_stats(guided_by_it[50], sc50),
-                "plain200_vs_scratch200": _paired_stats(plain_by_it[200], sc200),
-                "guided200_vs_scratch200": _paired_stats(guided_by_it[200], sc200),
-                "guided200_vs_scratch300": _paired_stats(guided_by_it[200], sc300),
-                "guided200_vs_plain200": _paired_stats(guided_by_it[200], plain_by_it[200]),
-                "guided200_vs_gt500": _paired_stats(guided_by_it[200], alns_gt),
-            }
+                plain_by_it = {it: np.asarray([r["plain"][it][0] for r in res], dtype=np.float64) for it in iters}
+                guided_by_it = {it: np.asarray([r["guided"][it][0] for r in res], dtype=np.float64) for it in iters}
+                plain_lat_it = {it: float(np.mean([r["plain"][it][1] for r in res])) for it in iters}
+                guided_lat_it = {it: float(np.mean([r["guided"][it][1] for r in res])) for it in iters}
 
-            flagship_out[split_name][str(sc)] = {
-                "num_graphs": G,
-                "scratch_means": {
-                    "0": float(sc0.mean()), "50": float(sc50.mean()), "200": float(sc200.mean()),
-                    "300": float(sc300.mean()), "gt_final": float(alns_gt.mean()),
-                },
-                "plain_warm_means": {str(it): float(plain_by_it[it].mean()) for it in iters},
-                "plain_warm_gaps_pct": {str(it): float(np.mean(100.0 * (plain_by_it[it] - alns_gt) / alns_gt)) for it in iters},
-                "plain_warm_lat_ms": {str(it): plain_lat_it[it] for it in iters},
-                "guided_means": {str(it): float(guided_by_it[it].mean()) for it in iters},
-                "guided_gaps_pct": {str(it): float(np.mean(100.0 * (guided_by_it[it] - alns_gt) / alns_gt)) for it in iters},
-                "guided_lat_ms": {str(it): guided_lat_it[it] for it in iters},
-                "paired_significance": stats,
-            }
-            s_200 = stats["guided200_vs_scratch200"]
-            s_300 = stats["guided200_vs_scratch300"]
-            s_op = stats["guided200_vs_plain200"]
-            print(
-                f"  N={sc:3d} ({G:3d}g): Init={guided_by_it[0].mean():.2f}m(vs S0={sc0.mean():.2f}m) | "
-                f"@50: G={guided_by_it[50].mean():.2f}m P={plain_by_it[50].mean():.2f}m S={sc50.mean():.2f}m | "
-                f"@200: G={guided_by_it[200].mean():.2f}m P={plain_by_it[200].mean():.2f}m S={sc200.mean():.2f}m S300={sc300.mean():.2f}m GT={alns_gt.mean():.2f}m "
-                f"| p(G vs S200)={s_200['wilcoxon_p']:.2e}, p(G vs S300)={s_300['wilcoxon_p']:.2e}, p(G vs P)={s_op['wilcoxon_p']:.2e}"
-            )
-        del sp_data
+                stats = {
+                    "bb2_init_vs_scratch0": _paired_stats(guided_by_it[0], sc0),
+                    "plain50_vs_scratch50": _paired_stats(plain_by_it[50], sc50),
+                    "guided50_vs_scratch50": _paired_stats(guided_by_it[50], sc50),
+                    "plain200_vs_scratch200": _paired_stats(plain_by_it[200], sc200),
+                    "guided200_vs_scratch200": _paired_stats(guided_by_it[200], sc200),
+                    "guided200_vs_scratch300": _paired_stats(guided_by_it[200], sc300),
+                    "guided200_vs_plain200": _paired_stats(guided_by_it[200], plain_by_it[200]),
+                    "guided200_vs_gt500": _paired_stats(guided_by_it[200], alns_gt),
+                }
+
+                flagship_out[split_name][str(sc)] = {
+                    "num_graphs": G,
+                    "scratch_means": {
+                        "0": float(sc0.mean()), "50": float(sc50.mean()), "200": float(sc200.mean()),
+                        "300": float(sc300.mean()), "gt_final": float(alns_gt.mean()),
+                    },
+                    "plain_warm_means": {str(it): float(plain_by_it[it].mean()) for it in iters},
+                    "plain_warm_gaps_pct": {str(it): float(np.mean(100.0 * (plain_by_it[it] - alns_gt) / alns_gt)) for it in iters},
+                    "plain_warm_lat_ms": {str(it): plain_lat_it[it] for it in iters},
+                    "guided_means": {str(it): float(guided_by_it[it].mean()) for it in iters},
+                    "guided_gaps_pct": {str(it): float(np.mean(100.0 * (guided_by_it[it] - alns_gt) / alns_gt)) for it in iters},
+                    "guided_lat_ms": {str(it): guided_lat_it[it] for it in iters},
+                    "paired_significance": stats,
+                }
+                s_200 = stats["guided200_vs_scratch200"]
+                s_300 = stats["guided200_vs_scratch300"]
+                s_op = stats["guided200_vs_plain200"]
+                print(
+                    f"  N={sc:3d} ({G:3d}g): Init={guided_by_it[0].mean():.2f}m(vs S0={sc0.mean():.2f}m) | "
+                    f"@50: G={guided_by_it[50].mean():.2f}m P={plain_by_it[50].mean():.2f}m S={sc50.mean():.2f}m | "
+                    f"@200: G={guided_by_it[200].mean():.2f}m P={plain_by_it[200].mean():.2f}m S={sc200.mean():.2f}m S300={sc300.mean():.2f}m GT={alns_gt.mean():.2f}m "
+                    f"| p(G vs S200)={s_200['wilcoxon_p']:.2e}, p(G vs S300)={s_300['wilcoxon_p']:.2e}, p(G vs P)={s_op['wilcoxon_p']:.2e}"
+                )
+            del sp_data
 
     # Strip heavy per_graph arrays before JSON save (keep summary crisp & compact)
     for vn in ablation_results:
@@ -535,17 +565,16 @@ def main():
             for sc_d in sp.values():
                 sc_d.pop("per_graph_makespans", None)
 
-    out_path = os.path.join(res_dir, f"elsevier_ablations_and_significance{suffix}.json")
+    payload = {
+        "config": {**vars(args), "wall_sec": float(time.perf_counter() - t_wall0)},
+        "ablations": existing_out.get("ablations", {}) if args.skip_ablations else ablation_results,
+        "flagship_guided_and_significance": flagship_out,
+    }
+    if "matched_runtime_benchmark" in existing_out:
+        payload["matched_runtime_benchmark"] = existing_out["matched_runtime_benchmark"]
+
     with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(
-            {
-                "config": {**vars(args), "wall_sec": float(time.perf_counter() - t_wall0)},
-                "ablations": ablation_results,
-                "flagship_guided_and_significance": flagship_out,
-            },
-            f,
-            indent=2,
-        )
+        json.dump(payload, f, indent=2)
     print(f"\n[+] Saved ablations & Wilcoxon results in {(time.perf_counter()-t_wall0)/60:.2f} min -> {out_path}")
 
 

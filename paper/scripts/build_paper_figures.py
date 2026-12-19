@@ -1,5 +1,5 @@
 """
-Reproducible Publication Figure & Verified Data Exporter for the Elsevier MOVRP Paper.
+Reproducible Publication Figure & Verified Data Exporter for the Elsevier MD-VRP Paper.
 
 Generates six publication-grade figures (both vector .pdf and 300-DPI .png) strictly from:
   1. results/elsevier_argus_global_summary.json
@@ -136,7 +136,7 @@ def build_fig1_architecture() -> None:
                     bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.92), zorder=5)
 
     # Top title banner
-    ax.text(6.0, 4.24, "ARGUS-Global + BB2-ALNS Hybrid Architecture for Multi-Drone Truck Routing (MOVRP)",
+    ax.text(6.0, 4.24, "ARGUS-Global + BB2-ALNS Hybrid Architecture for Multi-Drone Vehicle Routing (MD-VRP)",
             ha="center", va="top", fontsize=10.5, fontweight="bold", color=C_DARK)
 
     # Wide horizontal gaps (0.62 unit gap between boxes) so arrow labels never collide with box borders
@@ -145,7 +145,7 @@ def build_fig1_architecture() -> None:
 
     box(x1, y_top, bw, bh,
         "1. Edge Point Cloud",
-        "MOVRP Graph (N=12..100)\n"
+        "MD-VRP Graph (N=12..100)\n"
         "Directed edges M = N(N-1)\n"
         "26-D invariant features:\n"
         "- Kinematics & drone elig.\n"
@@ -191,14 +191,14 @@ def build_fig1_architecture() -> None:
     box(2.15, 0.14, 7.70, 1.00,
         "Unified Causal Physics & Calibration Controls (16,900 Verified Instances)",
         "3-Drone FIFO Deck, Road Circuity k=1.25, Aerodynamic Climb/Cruise/Hover Power (160 Wh max)\n"
-        "Ablated vs. Sparse Window Attention (r=0.20), Pointwise BCE Marginals, and Fixed DBSCAN",
+        "Evaluated vs. ARGUS-Sparse (r=0.20), BCE-Transformer, Edge-GAT (GNN), Edge-MLP & DBSCAN",
         fc="#F7F7F7", ec=C_GRAY, tc=C_DARK, title_sz=8.6, body_sz=7.4)
 
     ymid = y_top + bh / 2.0
     arrow(x1 + bw, ymid, x2, ymid, "X (Mx26)", dy=0.14)
     arrow(x2 + bw, ymid, x3, ymid, "(mu, sigma)", dy=0.14)
     arrow(x3 + bw, ymid, x4, ymid, "KL scores", dy=0.14)
-    arrow(x1 + bw / 2.0, y_top, 2.15, 0.68, "GT Edge Labels", rad=0.16, color=C_GRAY, dy=-0.22)
+    arrow(x1 + bw / 2.0, y_top, 2.15, 0.68, "Ref Edge Labels", rad=0.16, color=C_GRAY, dy=-0.22)
     arrow(x4 + bw / 2.0, y_top, 9.85, 0.68, "Feasibility Check", rad=-0.16, color=C_GRAY, dy=-0.22)
 
     save_both(fig, "fig1_architecture_pipeline")
@@ -318,9 +318,9 @@ def build_fig2_qualitative_case() -> Dict[str, Any]:
     m2 = lbl == 2
     ax1.scatter(z2[m0, 0], z2[m0, 1], c=C_LGRAY, s=11, alpha=0.45, label=f"Incorrect Edges (n={int(m0.sum())})", zorder=1)
     ax1.scatter(z2[m2, 0], z2[m2, 1], c=C_ORANGE, marker="^", s=34, alpha=0.88, edgecolors="white", linewidths=0.4,
-                label=f"GT Drone Edges (n={int(m2.sum())})", zorder=3)
+                label=f"Ref Drone Edges (n={int(m2.sum())})", zorder=3)
     ax1.scatter(z2[m1, 0], z2[m1, 1], c=C_NAVY, marker="D", s=40, alpha=0.92, edgecolors="white", linewidths=0.5,
-                label=f"GT Truck Edges (n={int(m1.sum())})", zorder=4)
+                label=f"Ref Truck Edges (n={int(m1.sum())})", zorder=4)
     ax1.scatter([a2[0, 0]], [a2[0, 1]], c=C_NAVY, marker="*", s=240, edgecolors="black", linewidths=0.9,
                 label=r"Truck Anchor $\mathbf{a}_T$", zorder=6)
     ax1.scatter([a2[1, 0]], [a2[1, 1]], c=C_ORANGE, marker="*", s=240, edgecolors="black", linewidths=0.9,
@@ -388,7 +388,7 @@ def build_fig2_qualitative_case() -> Dict[str, Any]:
         f"Plain-ALNS@200: {chosen['plain200']['makespan_min']:.2f} min",
     ]
     if chosen["gt_alns_ms"] > 0:
-        info_lines.append(f"ALNS-500 GT: {chosen['gt_alns_ms']:.2f} min")
+        info_lines.append(f"Ref-ALNS@500: {chosen['gt_alns_ms']:.2f} min")
     ax2.text(1.02, 0.02, "\n".join(info_lines), transform=ax2.transAxes, fontsize=7.5,
              va="bottom", ha="left",
              bbox=dict(boxstyle="round,pad=0.28", fc="#F9F9F9", ec="#CCCCCC", alpha=0.96), zorder=7)
@@ -498,13 +498,15 @@ def build_fig3_training_and_scale(summary: Dict[str, Any]) -> None:
 
 
 # ------------------------------------------------------------------------------
-# FIGURE 4: Controlled 3-Way Ablation (Global vs Sparse vs BCE)
+# FIGURE 4: Controlled 5-Way Ablation & External Baselines
 # ------------------------------------------------------------------------------
 def build_fig4_ablation(ab_data: Dict[str, Any]) -> None:
     ab = ab_data["ablations"]
     m_glob = ab["ARGUS_Global_Matched"]
     m_spar = ab["ARGUS_Sparse_CERN"]
     m_bce = ab["BCE_Transformer_Global"]
+    m_gat = ab["Edge_GAT_GNN"]
+    m_mlp = ab["Edge_MLP_NoAttn"]
     pstats = ab["paired_stats"]
 
     regimes = [
@@ -514,74 +516,80 @@ def build_fig4_ablation(ab_data: Dict[str, Any]) -> None:
         ("OOD Cl.\nN=50", "test_ood_clustered", "50"),
     ]
     x = np.arange(len(regimes))
-    w = 0.25
+    w = 0.155
 
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(12.6, 4.1), gridspec_kw={"wspace": 0.28})
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13.6, 4.30), gridspec_kw={"wspace": 0.27})
 
-    # Panel (a): Truck AUROC vs PR-AUC comparison (showing marginal classification vs KL)
-    tr_au_g = [m_glob["splits"][sp][sc]["anchor_kl_truck_auroc"] for _, sp, sc in regimes]
-    tr_au_s = [m_spar["splits"][sp][sc]["anchor_kl_truck_auroc"] for _, sp, sc in regimes]
-    tr_au_b = [m_bce["splits"][sp][sc]["anchor_kl_truck_auroc"] for _, sp, sc in regimes]
-    tr_pr_g = [m_glob["splits"][sp][sc]["anchor_kl_truck_prauc"] for _, sp, sc in regimes]
-    tr_pr_s = [m_spar["splits"][sp][sc]["anchor_kl_truck_prauc"] for _, sp, sc in regimes]
-    tr_pr_b = [m_bce["splits"][sp][sc]["anchor_kl_truck_prauc"] for _, sp, sc in regimes]
+    # Panel (a): Truck AUROC & PR-AUC across all 5 neural models
+    models_a = [
+        ("ARGUS-Global", m_glob, C_NAVY),
+        ("ARGUS-Sparse", m_spar, C_TEAL),
+        ("BCE-Transf.", m_bce, C_ORANGE),
+        ("Edge-GAT (GNN)", m_gat, C_PURPLE),
+        ("Edge-MLP", m_mlp, C_GRAY),
+    ]
+    offsets = [-2 * w, -w, 0.0, w, 2 * w]
+    for off, (lbl, m_dict, col) in zip(offsets, models_a):
+        vals_au = [m_dict["splits"][sp][sc]["anchor_kl_truck_auroc"] for _, sp, sc in regimes]
+        vals_pr = [m_dict["splits"][sp][sc]["anchor_kl_truck_prauc"] for _, sp, sc in regimes]
+        ax1.bar(x + off, vals_au, width=w * 0.92, color=col, alpha=0.88, label=f"{lbl}")
+        ax1.scatter(x + off, vals_pr, color=col, edgecolors="white", linewidths=0.5, s=26, zorder=5)
 
-    ax1.bar(x - w, tr_au_g, width=w, color=C_NAVY, alpha=0.88, label="ARGUS-Global (AUROC)")
-    ax1.bar(x,     tr_au_s, width=w, color=C_TEAL, alpha=0.88, label="ARGUS-Sparse (AUROC)")
-    ax1.bar(x + w, tr_au_b, width=w, color=C_ORANGE, alpha=0.88, label="BCE-Transf. (AUROC)")
-    ax1.plot(x - w, tr_pr_g, "o-", color=C_DARK, ms=4.5, lw=1.1, label="Global PR-AUC")
-    ax1.plot(x + w, tr_pr_b, "s--", color=C_CRIMSON, ms=4.5, lw=1.1, label="BCE PR-AUC")
+    ax1.scatter([], [], color=C_DARK, s=26, label="Dot = Truck PR-AUC")
     ax1.set_xticks(x)
     ax1.set_xticklabels([r[0] for r in regimes], fontsize=7.8)
-    ax1.set_ylim(0.15, 1.05)
-    ax1.set_ylabel("Edge Classification Score")
-    ax1.set_title("(a) Pointwise Edge Discrimination")
-    ax1.legend(loc="center left", bbox_to_anchor=(0.01, 0.56), fontsize=6.7)
+    ax1.set_ylim(0.12, 1.05)
+    ax1.set_ylabel("Edge Score (Bar=AUROC, Dot=PR-AUC)")
+    ax1.set_title("(a) Static Marginals Across 5 Models")
+    ax1.legend(loc="center left", bbox_to_anchor=(0.01, 0.61), fontsize=6.4, ncol=2)
 
-    # Panel (b): 1-Shot Makespan (min) + KL Gap annotation
+    # Panel (b): 1-Shot BB2 Makespan (min) across all 5 models
+    for off, (lbl, m_dict, col) in zip(offsets, models_a):
+        ms_vals = [m_dict["splits"][sp][sc]["makespan_mean_min"] for _, sp, sc in regimes]
+        ax2.bar(x + off, ms_vals, width=w * 0.92, color=col, label=lbl)
+
     ms_g = [m_glob["splits"][sp][sc]["makespan_mean_min"] for _, sp, sc in regimes]
-    ms_s = [m_spar["splits"][sp][sc]["makespan_mean_min"] for _, sp, sc in regimes]
-    ms_b = [m_bce["splits"][sp][sc]["makespan_mean_min"] for _, sp, sc in regimes]
-
-    b1 = ax2.bar(x - w, ms_g, width=w, color=C_NAVY, label="ARGUS-Global (BB2)")
-    b2 = ax2.bar(x,     ms_s, width=w, color=C_TEAL, label="ARGUS-Sparse (BB2)")
-    b3 = ax2.bar(x + w, ms_b, width=w, color=C_ORANGE, label="BCE-Transformer (BB2)")
+    ms_gat = [m_gat["splits"][sp][sc]["makespan_mean_min"] for _, sp, sc in regimes]
+    ms_mlp = [m_mlp["splits"][sp][sc]["makespan_mean_min"] for _, sp, sc in regimes]
     for i in range(len(regimes)):
-        delta_gb = ms_g[i] - ms_b[i]
-        ax2.annotate(f"{delta_gb:.2f}m",
-                     xy=(x[i] - w, ms_g[i]),
-                     xytext=(x[i] - 0.1, max(ms_g[i], ms_b[i]) + 4.5),
-                     ha="center", fontsize=7.2, fontweight="bold", color=C_CRIMSON,
-                     arrowprops=dict(arrowstyle="-", color=C_CRIMSON, lw=0.8))
+        delta_gat = ms_g[i] - ms_gat[i]
+        ax2.annotate(f"{delta_gat:.2f}m\nvs GAT",
+                     xy=(x[i] - 2 * w, ms_g[i]),
+                     xytext=(x[i] - 0.12, max(ms_gat[i], ms_mlp[i]) + 4.0),
+                     ha="center", fontsize=6.6, fontweight="bold", color=C_CRIMSON,
+                     arrowprops=dict(arrowstyle="-", color=C_CRIMSON, lw=0.75))
     ax2.set_xticks(x)
     ax2.set_xticklabels([r[0] for r in regimes], fontsize=7.8)
-    ax2.set_ylim(0, 174)
-    ax2.set_ylabel("1-Shot Makespan Mean (min, lower better)")
-    ax2.set_title("(b) 1-Shot Makespan (25 Epochs)")
-    ax2.legend(loc="upper right", fontsize=6.9)
+    ax2.set_ylim(0, 172)
+    ax2.set_ylabel("1-Shot BB2 Makespan (min, lower better)")
+    ax2.set_title("(b) 1-Shot Physical Makespan (25 Epochs)")
+    ax2.legend(loc="upper right", fontsize=6.4)
 
-    # Panel (c): Paired Win Rate of ARGUS-Global vs BCE and Sparse
-    win_gb = [pstats[sp][sc]["global_vs_bce"]["win_pct"] for _, sp, sc in regimes]
-    p_gb = [pstats[sp][sc]["global_vs_bce"]["wilcoxon_p"] for _, sp, sc in regimes]
-    win_gs = [pstats[sp][sc]["global_vs_sparse"]["win_pct"] for _, sp, sc in regimes]
+    # Panel (c): Paired Win Rate of ARGUS-Global vs External & Self Baselines
+    w_c = 0.19
+    win_specs = [
+        ("vs Edge-MLP", "global_vs_mlp", C_GRAY, -1.5 * w_c),
+        ("vs Edge-GAT", "global_vs_gat", C_PURPLE, -0.5 * w_c),
+        ("vs BCE-Transf.", "global_vs_bce", C_NAVY, 0.5 * w_c),
+        ("vs ARGUS-Sparse", "global_vs_sparse", C_TEAL, 1.5 * w_c),
+    ]
+    for lbl, key, col, off in win_specs:
+        wins = [pstats[sp][sc][key]["win_pct"] for _, sp, sc in regimes]
+        pvals = [pstats[sp][sc][key]["wilcoxon_p"] for _, sp, sc in regimes]
+        ax3.bar(x + off, wins, width=w_c * 0.90, color=col, alpha=0.88, label=lbl)
+        for i, (wv, pv) in enumerate(zip(wins, pvals)):
+            tag = "***" if pv < 1e-4 else ("**" if pv < 1e-2 else "ns")
+            ax3.text(x[i] + off, wv + 1.2, f"{wv:.0f}\n{tag}",
+                     ha="center", va="bottom", fontsize=5.6, fontweight="bold" if pv < 0.05 else "normal",
+                     color=col if pv < 0.05 else C_DARK)
 
-    ax3.bar(x - 0.17, win_gb, width=0.32, color=C_NAVY, label="Global vs. BCE Win %")
-    ax3.bar(x + 0.17, win_gs, width=0.32, color=C_TEAL, alpha=0.82, label="Global vs. Sparse Win %")
     ax3.axhline(50.0, color=C_CRIMSON, ls="--", lw=1.2, label="50% Parity")
-    for i, (w_val, pv) in enumerate(zip(win_gb, p_gb)):
-        stars = "***" if pv < 1e-4 else "**"
-        ax3.text(x[i] - 0.17, w_val + 1.8, f"{w_val:.1f}%\n({stars})",
-                 ha="center", va="bottom", fontsize=7.0, fontweight="bold", color=C_NAVY)
-    for i, w_val in enumerate(win_gs):
-        ax3.text(x[i] + 0.17, w_val + 2.0, f"{w_val:.1f}%\n(ns)",
-                 ha="center", va="bottom", fontsize=6.8, color=C_DARK,
-                 bbox=dict(boxstyle="round,pad=0.06", fc="white", ec="none", alpha=0.88))
     ax3.set_xticks(x)
     ax3.set_xticklabels([r[0] for r in regimes], fontsize=7.8)
-    ax3.set_ylim(0, 96)
-    ax3.set_ylabel("Paired Instance Win Rate (%)")
+    ax3.set_ylim(0, 102)
+    ax3.set_ylabel("ARGUS-Global Paired Win Rate (%)")
     ax3.set_title("(c) Paired Wilcoxon Dominance")
-    ax3.legend(loc="lower right", fontsize=7.0)
+    ax3.legend(loc="lower right", fontsize=6.4, ncol=2)
 
     save_both(fig, "fig4_ablation_comparison")
 
@@ -611,7 +619,7 @@ def build_fig5_anytime_and_pareto(summary: Dict[str, Any], ab_data: Dict[str, An
     ax1.plot(scales_num, scr0_gaps, color=C_ORANGE, marker="^", lw=1.9, label="NN+Savings (Scratch@0)")
     ax1.plot(scales_num, bb2_gaps, color=C_NAVY, marker="o", lw=2.2, label="ARGUS-BB2 (Iter=0)")
     ax1.set_xlabel("Instance Scale N (Nodes)")
-    ax1.set_ylabel("Mean Optimality Gap vs. GT@500 (%)")
+    ax1.set_ylabel("Mean Gap vs. Ref-ALNS@500 (%)")
     ax1.set_xticks(scales_num)
     ax1.set_ylim(15, 86)
     ax1.set_title("(a) 1-Shot Scaling (Unseen)")
@@ -629,7 +637,7 @@ def build_fig5_anytime_and_pareto(summary: Dict[str, Any], ab_data: Dict[str, An
     ax2.plot(it_s, ms_s, color=C_ORANGE, marker="^", lw=2.0, ls="--", label="Scratch TrueALNS")
     ax2.plot(it_p, ms_p, color=C_NAVY, marker="o", lw=2.2, label="ARGUS-BB2 + Plain ALNS")
     ax2.plot(it_p, ms_g, color=C_TEAL, marker="D", lw=1.8, ls="-.", label="ARGUS-BB2 + Guided ALNS")
-    ax2.axhline(gt_100, color=C_CRIMSON, lw=1.4, ls=":", label=f"ALNS-500 GT ({gt_100:.2f} min)")
+    ax2.axhline(gt_100, color=C_CRIMSON, lw=1.4, ls=":", label=f"Ref-ALNS@500 ({gt_100:.2f} min)")
     ax2.annotate("-6.54 min\n(76% win)", xy=(200, ms_p[-1]), xytext=(92, 171.2),
                  fontsize=7.4, fontweight="bold", color=C_NAVY,
                  bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.88),
@@ -642,19 +650,26 @@ def build_fig5_anytime_and_pareto(summary: Dict[str, Any], ab_data: Dict[str, An
     ax2.set_title("(b) Anytime Curve (Unseen N=100)")
     ax2.legend(loc="upper right", fontsize=6.9)
 
-    # Panel (c): Wall-Clock Runtime vs Optimality Gap Pareto Frontier (N=75 & N=100)
+    # Panel (c): Matched Wall-Clock Runtime vs Optimality Gap Pareto Frontier (N=75 & N=100)
+    m_bench = ab_data.get("matched_runtime_benchmark", {}).get("splits", {}).get("test_unseen", {})
     for sc_s, col_m, mk_p, mk_s in [("75", C_TEAL, "o", "^"), ("100", C_NAVY, "o", "^")]:
         dfg = fg["test_unseen"][sc_s]
-        mc = summary["test_unseen_by_scale"][sc_s]["scratch_alns_curves_matched_cpu"]
         gt_val = dfg["scratch_means"]["gt_final"]
-        # Scratch matched-CPU wall latencies + full-split mean makespan gap
-        lat_scr = [mc[k]["latency_mean_ms"] / 1000.0 for k in ["0", "50", "200", "300", "500"]]
+        if sc_s in m_bench:
+            mb_s = m_bench[sc_s]
+            lat_scr = [mb_s["scratch_lat_ms"][k] / 1000.0 for k in ["0", "50", "200", "300", "500"]]
+            lat_pl = [mb_s["plain_lat_ms"][k] / 1000.0 for k in ["0", "50", "200"]]
+            gap_pl = [dfg["plain_warm_gaps_pct"][k] for k in ["0", "50", "200"]]
+        else:
+            mc = summary["test_unseen_by_scale"][sc_s]["scratch_alns_curves_matched_cpu"]
+            lat_scr = [mc[k]["latency_mean_ms"] / 1000.0 for k in ["0", "50", "200", "300", "500"]]
+            lat_pl = [dfg["plain_warm_lat_ms"][str(i)] / 1000.0 for i in [0, 50, 100, 150, 200]]
+            gap_pl = [dfg["plain_warm_gaps_pct"][str(i)] for i in [0, 50, 100, 150, 200]]
+
         gap_scr = [
             100.0 * (dfg["scratch_means"][k if k != "500" else "gt_final"] - gt_val) / gt_val
             for k in ["0", "50", "200", "300", "500"]
         ]
-        lat_pl = [dfg["plain_warm_lat_ms"][str(i)] / 1000.0 for i in [0, 50, 100, 150, 200]]
-        gap_pl = [dfg["plain_warm_gaps_pct"][str(i)] for i in [0, 50, 100, 150, 200]]
 
         ax3.plot(lat_scr, gap_scr, color=col_m, ls="--", marker=mk_s, ms=5.0, lw=1.5, alpha=0.68,
                  label=f"Scratch ALNS (N={sc_s})")
@@ -662,8 +677,8 @@ def build_fig5_anytime_and_pareto(summary: Dict[str, Any], ab_data: Dict[str, An
                  label=f"ARGUS-BB2 + Plain (N={sc_s})")
 
     ax3.set_xscale("log")
-    ax3.set_xlabel("Wall-Clock Runtime per Graph (sec, log scale)")
-    ax3.set_ylabel("Mean Optimality Gap vs. GT@500 (%)")
+    ax3.set_xlabel("Matched Runtime per Graph (s, log scale)")
+    ax3.set_ylabel("Mean Gap vs. Ref-ALNS@500 (%)")
     ax3.set_ylim(-1.0, 27.5)
     ax3.set_title("(c) Speed-Quality Pareto (N=75, 100)")
     ax3.legend(loc="upper right", fontsize=6.8)
