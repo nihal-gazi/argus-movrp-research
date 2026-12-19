@@ -1,7 +1,13 @@
-\documentclass[5p,twocolumn,times,number]{elsarticle}
+% =====================================================================
+%  Global Edge Attention and Probabilistic Clustering for
+%  Multi-Drone Truck Routing
+%  IEEE journal format (IEEEtran). For a conference version, replace
+%  [journal] with [conference] and adjust the author block.
+% =====================================================================
+\documentclass[journal]{IEEEtran}
 
-\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage{cite}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -11,35 +17,36 @@
 \usepackage{algpseudocode}
 \usepackage{microtype}
 \usepackage{xcolor}
+\usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
-\journal{Engineering Applications of Artificial Intelligence}
-\raggedbottom
+% Consistent method and budget names (set in roman type, as preferred by IEEE)
+\newcommand{\ag}{ARGUS-Global}
+\newcommand{\asp}{ARGUS-Sparse}
+\newcommand{\bbt}{ARGUS-BB2}
+\newcommand{\bce}{BCE-Transformer}
+\newcommand{\gat}{Edge-GAT}
+\newcommand{\mlp}{Edge-MLP}
+\newcommand{\mdvrp}{MD-VRP}
+\newcommand{\bench}{MDVRP-15K}
+
+\hyphenation{meta-heuristic meta-heuristics make-span sor-tie sor-ties}
 
 \begin{document}
 
-\begin{frontmatter}
-
 \title{Global Edge Attention and Probabilistic Clustering for Multi-Drone Truck Routing}
 
-\author[iem]{Research Team\corref{cor1}}
-\ead{corresponding.author@iem.edu.in}
-\cortext[cor1]{Corresponding author.}
-\affiliation[iem]{organization={Department of Computer Science and Engineering, Institute of Engineering and Management},
-            city={Kolkata},
-            state={West Bengal},
-            country={India}}
+\author{Ayushman~Bhattacharya
+        and~Nihal~Gazi%
+\thanks{A.~Bhattacharya and N.~Gazi are with the Department of Computer Science and Engineering, Institute of Engineering and Management, Kolkata 700091, West Bengal, India (e-mail: ayushman.elixpo@gmail.com; nihalg2006@gmail.com).}%
+\thanks{The source code, pretrained weights, and benchmark generator are available at \url{https://github.com/nihal-gazi/argus-movrp-research}.}}
 
-\begin{abstract}
-Coordinated truck and multi-drone parcel delivery posed acute combinatorial synchronization challenges, as exact optimization suffered severe runtime blowup while cold-start metaheuristics demanded heavy iterative search budgets on large service networks. Furthermore, prevailing node-centric neural routing models struggled to represent asymmetric road-to-air aerodynamics directly, whereas pointwise binary edge classifiers failed to coordinate coupled backbone and aerial sortie assignments. To overcome these limitations, this study formulated multi-drone vehicle routing instances (\texttt{MD-VRP}) as invariant directed edge point clouds processed by an unmasked global self-attention Transformer encoder trained via asymmetric Kullback--Leibler divergence and local neighborhood background dispersion. Projecting candidate edges into a structured Gaussian latent manifold with dual orthogonal truck and drone anchors cleanly separated viable routing structure from overwhelming combinatorial noise across diverse network scales while eliminating brittle spatial cutoff tuning and accelerating training via Flash scaled dot-product attention. Paired with a fast backbone-refinement constructor delivering physically verified warm starts prior to adaptive large neighborhood search, the framework demonstrated marked discriminative lift over untrained networks, statistically significant one-shot routing gains over external graph attention, pointwise multilayer perceptron, and architecture-matched binary cross-entropy baselines across both uniform and out-of-distribution clustered topologies, and deep metaheuristic solution quality at substantially reduced matched wall-clock latency, while diagnosing inherent limits of fixed density clustering and static uncertainty-guided destruction on dense graphs.
-\end{abstract}
+\markboth{Manuscript submitted to IEEE}%
+{Bhattacharya and Gazi: Global Edge Attention and Probabilistic Clustering for Multi-Drone Truck Routing}
 
-\begin{keyword}
-Multi-drone truck routing \sep Global edge attention \sep Edge point cloud \sep Kullback--Leibler clustering \sep Adaptive large neighborhood search \sep Combinatorial optimization
-\end{keyword}
+\maketitle
 
-\end{frontmatter}
-
+\input{sections/00_abstract}
 \input{sections/01_introduction}
 \input{sections/02_literature_review}
 \input{sections/03_methodology}
@@ -47,9 +54,9 @@ Multi-drone truck routing \sep Global edge attention \sep Edge point cloud \sep 
 \input{sections/05_conclusion}
 
 \section*{Data and Code Availability}
-All dataset generation utilities, causal fleet physics evaluators, multi-scale \texttt{ARGUS-Global} training and ablation scripts, and figure/table reproduction scripts are organized in the accompanying repository and script directory (\texttt{paper/scripts/}).
+The instance generator, the causal fleet simulator, the training and ablation scripts, the pretrained checkpoints, and the scripts used to produce every table and figure in this paper are released in the repository listed on the first page. All reported numbers can be regenerated from the stored evaluation logs in the \texttt{results/} directory of that repository.
 
-\bibliographystyle{elsarticle-num}
+\bibliographystyle{IEEEtran}
 \bibliography{references}
 
 \end{document}
