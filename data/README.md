@@ -19,4 +19,4 @@ Large serialized `.pt` dataset bundles (`~892 MB` for the full `16,900`-graph `M
    ```
 
 3. **Google Colab / High-Core Cloud Notebook:**
-   Run `colab_dataset_generator.ipynb` (generated from the exact single source of truth `src/mdvrp_simulator.py`) with Google Drive checkpointing enabled.
+   Run `notebooks/colab_dataset_generator.ipynb` (generated from the exact single source of truth `src/mdvrp_simulator.py`) with Google Drive checkpointing enabled.

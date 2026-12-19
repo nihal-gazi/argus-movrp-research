@@ -155,6 +155,6 @@ assert total_graphs > 0
 
 if __name__ == "__main__":
     exp_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    out_nb = os.path.join(exp_dir, "colab_dataset_generator.ipynb")
+    out_nb = os.path.join(exp_dir, "notebooks", "colab_dataset_generator.ipynb")
     path = build_colab_notebook(out_nb)
     print(f"Generated Colab notebook -> {path}")

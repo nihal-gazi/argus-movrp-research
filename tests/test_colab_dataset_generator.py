@@ -16,7 +16,7 @@ from src import mdvrp_simulator as core
 
 
 def test_colab_notebook_end_to_end_smoke_and_argus_compat(tmp_path):
-    nb_path = os.path.join(EXP_DIR, "colab_dataset_generator.ipynb")
+    nb_path = os.path.join(EXP_DIR, "notebooks", "colab_dataset_generator.ipynb")
     assert os.path.exists(nb_path)
     with open(nb_path, "r", encoding="utf-8") as f:
         nb = json.load(f)

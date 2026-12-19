@@ -222,20 +222,28 @@ it is 1.77 min worse than **Plain**, because the uncertainties from iteration 0 
 │   ├── run_ablations_and_significance.py  # 5-model comparison + Wilcoxon / bootstrap tests
 │   ├── rebenchmark_matched_latencies.py   # Interleaved runtime benchmark on one machine
 │   ├── evaluate_quickstart.py        # Evaluate the pretrained checkpoint on freshly generated instances
-│   └── build_colab_dataset_notebook.py    # Regenerates colab_dataset_generator.ipynb from src/
-├── checkpoints/                      # Pretrained weights (state dicts, ~20 MB in total)
+│   └── build_colab_dataset_notebook.py    # Regenerates notebooks/colab_dataset_generator.ipynb
+├── checkpoints/                      # Pretrained weights (state dicts, ~20 MB in total; see checkpoints/README.md)
 │   ├── argus_global_best.pt          # 50-epoch flagship model
 │   └── ablation_*.pt                 # 25-epoch models from the controlled comparison
-├── results/                          # Evaluation logs behind every number in the paper
+├── results/                          # Evaluation logs behind every number in the paper (see results/README.md)
 │   ├── argus_global_summary.json
 │   ├── ablations_and_significance.json
 │   ├── matched_runtime_benchmark.json
 │   └── argus_global_results.png
+├── notebooks/
+│   └── colab_dataset_generator.ipynb # Colab benchmark generator (generated from src/; do not edit)
 ├── paper/                            # IEEEtran manuscript (see paper/README.md)
+│   ├── main.tex, main.pdf, references.bib
+│   ├── sections/                     # 00_abstract … 05_conclusion
+│   ├── figures/                      # fig1–fig6 (.pdf for LaTeX, .png for preview)
+│   ├── tables/                       # Numeric dumps the tables were transcribed from
+│   └── scripts/                      # Figure and table generators (read results/)
+├── docs/
+│   └── research-notes/               # Literature scans for follow-up multi-objective VRP work
 ├── tests/                            # pytest suite (fast + `slow` end-to-end)
 ├── data/                             # Generated datasets (git-ignored; see data/README.md)
 ├── .github/workflows/                # CI: tests, simulation smoke, paper build
-├── colab_dataset_generator.ipynb     # Generated; do not edit by hand
 ├── pyproject.toml                    # Package metadata, pytest markers, ruff config
 ├── requirements.txt
 └── conftest.py                       # Puts the repo root on sys.path for tests and scripts

@@ -1,0 +1,13 @@
+# Evaluation logs
+
+Every number in the paper and the main README comes from these files. `paper/scripts/` reads them to rebuild
+the figures and tables.
+
+| File | Written by | Contents |
+|---|---|---|
+| `argus_global_summary.json` | `scripts/train_multiscale.py` | Training config, per-epoch `history`, validation-tuned DBSCAN parameters, and per-size metrics for the uniform (`test_unseen_by_scale`) and OOD (`test_ood_clustered_by_scale`) test sets |
+| `ablations_and_significance.json` | `scripts/run_ablations_and_significance.py` | The 25-epoch five-model comparison, Guided/Plain/Scratch ALNS trajectories with Wilcoxon and bootstrap tests, and a copy of the runtime benchmark |
+| `matched_runtime_benchmark.json` | `scripts/rebenchmark_matched_latencies.py` | Interleaved per-instance runtimes (32 instances per test set, 8 CPU workers) |
+| `argus_global_results.png` | `scripts/train_multiscale.py` | Summary plot of the flagship run |
+
+Smoke-test outputs (`*_smoke*`) are git-ignored.

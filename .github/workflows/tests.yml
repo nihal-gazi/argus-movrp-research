@@ -49,4 +49,4 @@ jobs:
       - name: Colab notebook is in sync with its generator
         run: |
           python scripts/build_colab_dataset_notebook.py
-          git diff --exit-code colab_dataset_generator.ipynb
+          git diff --exit-code notebooks/colab_dataset_generator.ipynb
