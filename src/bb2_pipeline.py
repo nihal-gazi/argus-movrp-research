@@ -47,15 +47,23 @@ DEFAULT_TRAIN_BATCH_SIZES: Dict[int, int] = {
 
 
 def resolve_data_root(data_dir: str) -> str:
-    """Resolves either `<dir>` or nested `<dir>/mdvrp_v3` containing `dataset_manifest.json`."""
+    """Resolves `<dir>`, `<dir>/mdvrp_v3` or the legacy `<dir>/elsevier_v3` dataset root."""
     cand_direct = os.path.abspath(data_dir)
     if os.path.exists(os.path.join(cand_direct, "train", "scale_n32_train.pt")):
         return cand_direct
-    cand_nested = os.path.join(cand_direct, "mdvrp_v3")
-    if os.path.exists(os.path.join(cand_nested, "train", "scale_n32_train.pt")):
-        return cand_nested
+    # `elsevier_v3` is the folder name used before the IEEE restructure; keep it working,
+    # including when the default `data/mdvrp_v3` is requested but only `data/elsevier_v3` exists.
+    if os.path.basename(cand_direct) == "mdvrp_v3":
+        legacy = os.path.join(os.path.dirname(cand_direct), "elsevier_v3")
+        if os.path.exists(os.path.join(legacy, "train", "scale_n32_train.pt")):
+            return legacy
+    for sub in ("mdvrp_v3", "elsevier_v3"):
+        cand_nested = os.path.join(cand_direct, sub)
+        if os.path.exists(os.path.join(cand_nested, "train", "scale_n32_train.pt")):
+            return cand_nested
     raise FileNotFoundError(
-        f"Could not find `train/scale_n32_train.pt` directly under {cand_direct} or {cand_nested}"
+        f"Could not find `train/scale_n32_train.pt` under {cand_direct}, "
+        f"{os.path.join(cand_direct, 'mdvrp_v3')} or {os.path.join(cand_direct, 'elsevier_v3')}"
     )
 
 

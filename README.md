@@ -222,6 +222,7 @@ it is 1.77 min worse than **Plain**, because the uncertainties from iteration 0 
 │   ├── run_ablations_and_significance.py  # 5-model comparison + Wilcoxon / bootstrap tests
 │   ├── rebenchmark_matched_latencies.py   # Interleaved runtime benchmark on one machine
 │   ├── evaluate_quickstart.py        # Evaluate the pretrained checkpoint on freshly generated instances
+│   ├── run_validation.sh             # Run every check and write logs/validation_<host>_<time>.log
 │   └── build_colab_dataset_notebook.py    # Regenerates notebooks/colab_dataset_generator.ipynb
 ├── checkpoints/                      # Pretrained weights (state dicts, ~20 MB in total; see checkpoints/README.md)
 │   ├── argus_global_best.pt          # 50-epoch flagship model
@@ -242,6 +243,7 @@ it is 1.77 min worse than **Plain**, because the uncertainties from iteration 0 
 ├── docs/
 │   └── research-notes/               # Literature scans for follow-up multi-objective VRP work
 ├── tests/                            # pytest suite (fast + `slow` end-to-end)
+├── logs/                             # Validation logs from scripts/run_validation.sh
 ├── data/                             # Generated datasets (git-ignored; see data/README.md)
 ├── .github/workflows/                # CI: tests, simulation smoke, paper build
 ├── pyproject.toml                    # Package metadata, pytest markers, ruff config
@@ -377,6 +379,15 @@ The full corpus is about 892 MB and is not tracked in git. Labels: 0 = backgroun
 ---
 
 ## 8. Testing and CI
+
+One command runs every check and writes a log under `logs/` that can be committed:
+
+```bash
+bash scripts/run_validation.sh            # env, lint, fast + slow tests, quickstart, paper build
+bash scripts/run_validation.sh --full     # also re-evaluates the flagship model on data/ and diffs results/
+```
+
+Individual checks:
 
 ```bash
 pytest -m "not slow"     # ~20 s on CPU: encoder gradients, physics parity, decoders, notebook schema
