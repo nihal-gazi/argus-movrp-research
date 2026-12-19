@@ -99,10 +99,11 @@ p_T = \mathcal{N}(\mathbf{a}_T, \sigma_{\text{sol}}^2 \mathbf{I}_8), \qquad p_D 
 \label{eq:anchors}
 \end{equation}
 For each edge, the KL divergence from $q_e$ to the anchor $p_a$, $a \in \{T, D\}$, defined in~\eqref{eq:anchors}, has the closed form
-\begin{equation}
-D_{\mathrm{KL}}(q_e \,\|\, p_a) = \frac{1}{2} \sum_{j=1}^{8} \left[ \frac{\sigma_{e,j}^2 + (\mu_{e,j} - a_j)^2}{\sigma_{\text{sol}}^2} - 1 + 2 \log\frac{\sigma_{\text{sol}}}{\sigma_{e,j}} \right].
+\begin{multline}
+D_{\mathrm{KL}}(q_e \,\|\, p_a) = \frac{1}{2} \sum_{j=1}^{8} \Bigg[ \frac{\sigma_{e,j}^2 + (\mu_{e,j} - a_j)^2}{\sigma_{\text{sol}}^2} \\
+- 1 + 2 \log\frac{\sigma_{\text{sol}}}{\sigma_{e,j}} \Bigg].
 \label{eq:kl}
-\end{equation}
+\end{multline}
 Three-class logits are formed from~\eqref{eq:kl} as $z_e = [\theta_{\text{bg}},\, -D_{\mathrm{KL}}(q_e\|p_T)/\tau,\, -D_{\mathrm{KL}}(q_e\|p_D)/\tau]$ with temperature $\tau = 4$ and a fixed background logit $\theta_{\text{bg}} = -3$. The training loss contains five terms:
 \begin{enumerate}
     \item $\mathcal{L}_{\mathrm{CE}}$, the cross-entropy of $z_e$ with class weights $[1, 15, 14]$ for background, truck, and drone edges, which compensates for the class imbalance;

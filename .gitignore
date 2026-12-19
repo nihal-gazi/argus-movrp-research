@@ -37,3 +37,5 @@ paper/bibtex.log
 .idea/
 .DS_Store
 Thumbs.db
+paper/*.synctex.gz
+paper/*.xdv

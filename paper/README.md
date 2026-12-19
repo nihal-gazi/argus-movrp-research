@@ -1,20 +1,38 @@
-# Elsevier Double-Column Manuscript Package (`ARGUS-Global + BB2-ALNS`)
+# Manuscript (IEEE format)
 
-Self-contained directory ready for academic review, Overleaf upload, and automated reproduction.
+**Global Edge Attention and Probabilistic Clustering for Multi-Drone Truck Routing**
+Ayushman Bhattacharya, Nihal Gazi
 
-## Structure
-- `main.tex` — Elsevier `elsarticle` (`5p,twocolumn`) master document
-- `sections/` — Modular sections (`01_introduction.tex`, `02_literature_review.tex`, `03_methodology.tex`, `04_results_discussion.tex`, `05_conclusion.tex`)
-- `references.bib` — 24 CrossRef/OpenAlex-verified BibTeX entries
-- `figures/` — 6 publication-grade figures (`.pdf` vector graphics + 300-DPI `.png`)
-- `tables/` — Verified numerical summary dump (`verified_tables_dump.txt`) and verified instance stats (`fig2_verified_case.json`)
-- `scripts/` — `build_paper_figures.py` and `export_verified_tables.py`
-- `main.pdf` — Compiled double-column Elsevier PDF
+The manuscript uses the IEEE journal class (`IEEEtran`, two-column). To produce a conference
+version, change `\documentclass[journal]{IEEEtran}` to `[conference]` in `main.tex`.
 
-## Recompiling
+## Layout
+
+| Path | Content |
+|---|---|
+| `main.tex` | Master document: class, packages, author block, macros (`\ag`, `\bbt`, ...) |
+| `sections/00_abstract.tex` | Abstract (≤ 250 words) and IEEE index terms |
+| `sections/01_introduction.tex` … `05_conclusion.tex` | Sections I–V |
+| `references.bib` | 25 entries, each checked against Crossref/OpenAlex (Dec 2026) |
+| `figures/` | Six figures as vector PDF (used by LaTeX) and 300-DPI PNG |
+| `tables/` | Numeric dumps that the tables were transcribed from |
+| `scripts/` | `build_paper_figures.py`, `export_verified_tables.py` |
+
+## Build
+
 ```bash
-pdflatex main.tex
-bibtex main
-pdflatex main.tex
-pdflatex main.tex
+latexmk -pdf main.tex        # or: pdflatex main && bibtex main && pdflatex main && pdflatex main
 ```
+
+Requires a TeX Live installation with `IEEEtran`, `algorithms` and `algorithmicx`
+(`texlive-publishers` and `texlive-science` on Debian/Ubuntu). CI rebuilds the PDF on every
+change under `paper/` (see `.github/workflows/paper.yml`).
+
+## Writing conventions
+
+- Passive voice, past tense for experiments, present tense for what the tables and figures show.
+- References are numbered in order of first citation (`IEEEtran.bst`); every figure, table,
+  algorithm and numbered equation is referenced in the text.
+- Method names are set in roman type through the macros in `main.tex`; do not use `\texttt`
+  for them. Code identifiers do not appear in the manuscript.
+- Every number in the text must match `results/*.json` or `paper/tables/`.
