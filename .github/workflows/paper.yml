@@ -1,0 +1,32 @@
+name: paper
+
+on:
+  push:
+    branches: [main]
+    paths: ["paper/**", ".github/workflows/paper.yml"]
+  pull_request:
+    paths: ["paper/**"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build IEEE manuscript
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
+          working_directory: paper
+          args: -pdf -interaction=nonstopmode -halt-on-error -file-line-error
+      - name: Fail on undefined references, citations or overfull boxes
+        run: |
+          cd paper
+          if grep -E "undefined|Citation .* undefined|multiply defined" main.log; then
+            echo "::error::LaTeX reported undefined or duplicate references"; exit 1; fi
+          if grep -q "Overfull" main.log; then
+            grep -A1 "Overfull" main.log; echo "::warning::Overfull boxes in manuscript"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manuscript-pdf
+          path: paper/main.pdf

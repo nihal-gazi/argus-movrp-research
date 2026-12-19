@@ -1,0 +1,48 @@
+name: simulation smoke
+
+# End-to-end run of the full pipeline on the SMOKE_TEST_MINI preset:
+# dataset generation -> multi-scale training -> evaluation, plus the
+# pretrained-checkpoint quickstart. Too slow for every push, so it runs
+# on changes to the simulator/pipeline code, weekly, and on demand.
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "scripts/**", "requirements.txt"]
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install CPU-only PyTorch and dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Pretrained checkpoint quickstart (N = 12, 20, 32)
+        run: python scripts/evaluate_quickstart.py --scales 12,20,32 --num_graphs 2 --alns_iters 50
+      - name: End-to-end CLI smoke test (generate -> train -> evaluate)
+        run: pytest -v -m slow
+      - name: Upload smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-results
+          path: |
+            results/*_smoke*
+          if-no-files-found: ignore
