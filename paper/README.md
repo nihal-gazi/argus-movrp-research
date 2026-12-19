@@ -3,8 +3,10 @@
 **Global Edge Attention and Probabilistic Clustering for Multi-Drone Truck Routing**
 Ayushman Bhattacharya, Nihal Gazi
 
-The manuscript uses the IEEE journal class (`IEEEtran`, two-column). To produce a conference
-version, change `\documentclass[journal]{IEEEtran}` to `[conference]` in `main.tex`.
+The manuscript uses the IEEE conference class (`IEEEtran`, two-column), with author blocks showing
+name, affiliation and e-mail under the title. For an IEEE Transactions submission, change the
+class option to `[journal]` and move the affiliations into a `\thanks{}` footnote, which is the
+journal convention.
 
 ## Layout
 
