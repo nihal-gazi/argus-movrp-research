@@ -21,6 +21,7 @@ data/elsevier_v3_SMOKE/
 # Smoke-test and resume checkpoints (flagship and ablation weights stay tracked)
 checkpoints/*_smoke.pt
 checkpoints/*_latest*.pt
+checkpoints/multiseed/
 results/*_smoke*
 
 # LaTeX build files (paper/main.pdf and sources stay tracked)

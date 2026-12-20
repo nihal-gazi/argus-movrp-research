@@ -420,6 +420,21 @@ def extract_launch_ordered_sorties(raw_sorties: Sequence[Any]) -> List[Dict[str,
     ]
 
 
+def _current_removal_costs(
+    instance: MOVRPInstance, tour: List[int], sorties: List[Dict[str, int]]
+) -> Dict[int, float]:
+    """Removal cost of every served customer in the current solution (same measure as worst-cost removal)."""
+    dist = instance.get_dist_list()
+    cost: Dict[int, float] = {}
+    for idx in range(1, len(tour) - 1):
+        c, u, v = tour[idx], tour[idx - 1], tour[idx + 1]
+        cost[c] = max(1.0, dist[u][c] + dist[c][v] - dist[u][v])
+    for s in sorties:
+        c = int(s["cust_id"])
+        cost[c] = max(1.0, 0.5 * (dist[int(s["launch_id"])][c] + dist[c][int(s["rend_id"])]))
+    return cost
+
+
 def kl_uncertainty_removal(
     instance: MOVRPInstance,
     tour: List[int],
@@ -430,10 +445,16 @@ def kl_uncertainty_removal(
     p_dr: np.ndarray,
     sig_m: np.ndarray,
     power_p: float = 3.0,
+    prior_weight: float = 1.0,
 ) -> Tuple[List[int], List[Dict[str, int]], List[int]]:
     """
     Probabilistic ARGUS Destroy Operator: targets customers on low-KL-confidence or high
     epistemic-uncertainty (`sigma_e`) incident edges before unpruned physical ALNS repair.
+
+    `prior_weight` in [0, 1] blends the static encoder risk with the customer's removal cost in
+    the *current* solution (detour saving for truck customers, half the sortie length for drone
+    customers, normalized to [0, 1]). `prior_weight=1.0` reproduces the original static operator
+    exactly, including its random-number consumption.
     """
     node_risk: List[Tuple[int, float]] = []
     for idx in range(1, len(tour) - 1):
@@ -446,6 +467,12 @@ def kl_uncertainty_removal(
         conf = 0.5 * (float(p_dr[l_id, c]) + float(p_dr[c, r_id]))
         unc = 0.5 * (float(sig_m[l_id, c]) + float(sig_m[c, r_id]))
         node_risk.append((c, (1.0 - conf) + 0.35 * unc))
+    if prior_weight < 1.0 and node_risk:
+        cost = _current_removal_costs(instance, tour, sorties)
+        c_max = max(cost.values()) if cost else 1.0
+        r_max = max(r for _, r in node_risk) or 1.0
+        w = float(np.clip(prior_weight, 0.0, 1.0))
+        node_risk = [(c, w * (r / r_max) + (1.0 - w) * (cost.get(c, 0.0) / c_max)) for c, r in node_risk]
     node_risk.sort(key=lambda x: x[1], reverse=True)
     chosen, avail = [], [x[0] for x in node_risk]
     q = min(num_remove, len(avail))
@@ -463,8 +490,15 @@ def _run_alns_loop(
     init_overhead_ms: float,
     uncert_fields: Optional[Tuple[np.ndarray, np.ndarray, np.ndarray]] = None,
     algo_prefix: str = "ARGUS+ALNS",
+    guidance_tau: Optional[float] = None,
 ) -> Dict[int, Dict[str, Any]]:
-    """Shared warm-start ALNS engine optionally augmented with ARGUS KL+sigma uncertainty destroy."""
+    """
+    Shared warm-start ALNS engine optionally augmented with ARGUS KL+sigma uncertainty destroy.
+
+    `guidance_tau=None` keeps the static guidance used in the paper. With a value, the weight of
+    the encoder prior in the uncertainty operator decays as exp(-it / guidance_tau), so the
+    operator moves from the iteration-0 encoder scores toward current-solution removal costs.
+    """
     t0 = time.perf_counter()
     rng = np.random.default_rng(int(seed))
     solver = TrueALNSSolver(num_drones=3, iterations=max(checkpoint_iterations))
@@ -515,7 +549,10 @@ def _run_alns_loop(
             p_tour, p_sorties, removed = shaw_relatedness_removal(instance, curr_tour, curr_sorties, q, rng)
         else:
             p_tr, p_dr, sig_m = uncert_fields  # type: ignore[misc]
-            p_tour, p_sorties, removed = kl_uncertainty_removal(instance, curr_tour, curr_sorties, q, rng, p_tr, p_dr, sig_m)
+            w_prior = 1.0 if guidance_tau is None else math.exp(-float(it) / max(1e-6, float(guidance_tau)))
+            p_tour, p_sorties, removed = kl_uncertainty_removal(
+                instance, curr_tour, curr_sorties, q, rng, p_tr, p_dr, sig_m, prior_weight=w_prior
+            )
 
         if r_idx == 0:
             new_tour, new_sorties = greedy_repair(instance, p_tour, p_sorties, removed, rng, solver.num_drones, solver.drone_cfg, solver.truck_cfg)
@@ -606,10 +643,13 @@ def run_argus_guided_alns(
     checkpoint_iterations: Sequence[int] = (0, 50, 100, 150, 200),
     seed: int = 42,
     init_overhead_ms: float = 0.0,
+    guidance_tau: Optional[float] = None,
 ) -> Dict[int, Dict[str, Any]]:
     """
     Runs ARGUS-Guided ALNS: warm-started from Backbone-2Opt KL constructor + 4th probabilistic
     `kl_uncertainty_removal` destroy operator driven by Gaussian `(p_truck, p_drone, sigma_e)`.
+
+    `guidance_tau` (iterations) enables adaptive guidance; see `_run_alns_loop`. None = static.
     """
     N = instance.num_nodes
     _, pt_v, pd_v = compute_kl_edge_posteriors(mu, log_sigma)
@@ -622,5 +662,5 @@ def run_argus_guided_alns(
     sig_m[edge_u, edge_v] = sig_v
     return _run_alns_loop(
         instance, init_sol, checkpoint_iterations, seed, init_overhead_ms,
-        uncert_fields=(p_tr, p_dr, sig_m), algo_prefix="ARGUS-GuidedALNS",
+        uncert_fields=(p_tr, p_dr, sig_m), algo_prefix="ARGUS-GuidedALNS", guidance_tau=guidance_tau,
     )

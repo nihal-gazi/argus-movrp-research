@@ -1171,6 +1171,51 @@ def solve_instance_worker(task: Tuple[int, int, int, str, int, Tuple[int, ...]])
     }
 
 
+def relabel_instance_worker(task: Tuple[int, int, int, str, int, int, float, Any]) -> Dict[str, Any]:
+    """
+    Torch-free worker that re-solves one stored instance with a larger ALNS budget.
+
+    The instance is regenerated from its seed and checked against the stored coordinates. ALNS is
+    run `restarts` times with `iterations` iterations (restart k uses seed + 7919 * k), and the
+    best schedule is returned only if it beats the stored makespan `old_makespan_min`.
+    """
+    idx, scale_n, seed, dist_name, iterations, restarts, old_makespan_min, stored_coords = task
+    inst = generate_movrp_instance(num_nodes=scale_n, seed=seed, distribution=dist_name)
+    if stored_coords is not None and not np.allclose(inst.coords.astype(np.float32), np.asarray(stored_coords), atol=1e-2):
+        raise RuntimeError(f"Instance {idx} (seed={seed}) does not match the stored coordinates")
+
+    t0 = time.perf_counter()
+    best_sol, best_ms = None, float("inf")
+    restart_ms: List[float] = []
+    for k in range(max(1, int(restarts))):
+        solver = TrueALNSSolver(num_drones=3, iterations=int(iterations))
+        snaps, _ = solver.solve_trajectory(inst, checkpoint_iterations=[int(iterations)], seed=int(seed) + 7919 * k)
+        sol = snaps[int(iterations)]
+        if sol["is_feasible"]:
+            restart_ms.append(float(sol["makespan_min"]))
+            if float(sol["makespan_min"]) < best_ms:
+                best_sol, best_ms = sol, float(sol["makespan_min"])
+    latency_ms = (time.perf_counter() - t0) * 1000.0
+
+    out: Dict[str, Any] = {
+        "idx": int(idx), "old_makespan_min": float(old_makespan_min), "restart_makespans_min": restart_ms,
+        "latency_ms": latency_ms, "improved": False,
+    }
+    if best_sol is None or best_ms >= float(old_makespan_min) - 1e-6:
+        return out
+    ordered = sorted(best_sol["drone_sorties"], key=lambda s: (s.l_idx, s.t_launch_sec))
+    out.update({
+        "improved": True,
+        "y_0": solution_to_y0_trajectory(inst, best_sol),
+        "makespan_min": best_ms,
+        "sorties": int(best_sol["num_sorties"]),
+        "max_wh": float(best_sol.get("max_single_sortie_wh", 0.0)),
+        "truck_tour": [int(x) for x in best_sol["truck_tour"]],
+        "drone_sorties": [[int(s.launch_id), int(s.cust_id), int(s.rend_id)] for s in ordered],
+    })
+    return out
+
+
 def run_worker_spawn_probe(num_workers: int):
     """Lightweight worker health check on 1..4 workers."""
     n_probe = max(1, min(int(num_workers), 4))

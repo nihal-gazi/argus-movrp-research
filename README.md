@@ -223,6 +223,9 @@ it is 1.77 min worse than **Plain**, because the uncertainties from iteration 0 
 │   ├── rebenchmark_matched_latencies.py   # Interleaved runtime benchmark on one machine
 │   ├── evaluate_quickstart.py        # Evaluate the pretrained checkpoint on freshly generated instances
 │   ├── run_validation.sh             # Run every check and write logs/validation_<host>_<time>.log
+│   ├── run_multiseed_ablations.py    # Five-model comparison over several training seeds
+│   ├── relabel_dataset.py            # Re-solve training labels with a larger ALNS budget
+│   ├── eval_adaptive_guidance.py     # Plain vs static vs adaptive uncertainty-guided ALNS
 │   └── build_colab_dataset_notebook.py    # Regenerates notebooks/colab_dataset_generator.ipynb
 ├── checkpoints/                      # Pretrained weights (state dicts, ~20 MB in total; see checkpoints/README.md)
 │   ├── argus_global_best.pt          # 50-epoch flagship model
@@ -350,6 +353,20 @@ Other flags: `--lr 1e-3`, `--seed 42`, `--workers 8`, `--warm_iters 0,50,100,200
 python scripts/run_ablations_and_significance.py --data_dir data/mdvrp_v3 --ablation_epochs 25
 python scripts/rebenchmark_matched_latencies.py   --data_dir data/mdvrp_v3 --n_cal 32 --workers 8
 ```
+
+### 6.5 Follow-up experiments (issue #3)
+
+These scripts write new files under `results/` and never overwrite the published logs.
+
+| Script | Question | Output |
+|---|---|---|
+| `scripts/run_multiseed_ablations.py --seeds 42,43,44,45,46` | Does the five-model comparison (Table VI) hold across training seeds? Reports mean ± std, per-seed Wilcoxon tests, and a pooled test on seed-averaged makespans. Seed 42 reuses the published checkpoints. | `results/ablations_multiseed.json`, `checkpoints/multiseed/` (git-ignored) |
+| `scripts/relabel_dataset.py --scales 50,75,100 --iters 500 --restarts 3` | Do better training labels help? Re-solves the stored training instances (best of 3 × 500 iterations, never worse than the stored label), checks every schedule with the simulator, and writes a full dataset copy. | `data/mdvrp_v3_hq/` + `relabel_manifest.json` |
+| `scripts/eval_adaptive_guidance.py --scales 50,75,100 --taus 25,50,100` | Can guided ALNS stop losing to plain ALNS at N = 100? The encoder-prior weight decays as exp(−it/τ), moving toward current-solution removal costs. | `results/adaptive_guidance.json` |
+
+Re-running the encoder during search is *not* an option for guidance: the edge features depend only on the
+instance, so the encoder output would not change. Adaptive guidance (`guidance_tau` in
+`run_argus_guided_alns`) is the replacement; `guidance_tau=None` keeps the static behavior used in the paper.
 
 ---
 
