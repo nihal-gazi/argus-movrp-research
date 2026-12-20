@@ -1,12 +1,12 @@
 {
-  "g_idx": 0,
+  "g_idx": 2,
   "projection": "canonical_anchor_subspace",
-  "tr_auroc": 0.9417908267601519,
-  "dr_auroc": 0.9124708338450203,
-  "knn_auroc": 0.8447651836158192,
-  "num_sorties": 14,
-  "truck_2opt_min": 117.99346923828125,
-  "bb2_init_min": 88.41125477020432,
-  "plain200_min": 77.47143987428235,
-  "gt_alns_min": 73.22587585449219
+  "tr_auroc": 0.9769413360461172,
+  "dr_auroc": 0.9163789796701188,
+  "knn_auroc": 0.8707979182992747,
+  "num_sorties": 15,
+  "truck_2opt_min": 125.9009780883789,
+  "bb2_init_min": 95.40297874303916,
+  "plain200_min": 70.92056458256197,
+  "gt_alns_min": 75.72148132324219
 }

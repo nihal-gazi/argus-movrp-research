@@ -15,7 +15,7 @@ Attention-based construction policies for routing were established by Kool~et~al
 Instead of replacing the search procedure, several methods learn to guide it. Neural large neighborhood search (NLNS) was introduced by Hottung and Tierney~\cite{hottung2020nlns}. Deep reinforced ALNS (DR-ALNS), in which destroy operators and their intensity are selected online by a learned policy, was proposed by Reijnen~et~al.~\cite{reijnen2024dralns}, and a related graph reinforcement learning framework for operator selection was presented by Johnn~et~al.~\cite{johnn2024graph}. Two limitations are shared by these methods and by the heatmap models above when they are applied to the \mdvrp:
 \begin{enumerate}
     \item Edge predictors trained with per-edge cross-entropy treat directed edges as independent. When the number of solution edges grows as $O(N)$ among $N(N-1)$ candidates, such a classifier can reach a high precision--recall score while still ordering mutually exclusive truck and sortie edges incorrectly.
-    \item Operator-selection policies act on top of a greedy starting solution and do not learn a representation from which a feasible initial solution can be read directly.
+    \item Learned search controllers such as NLNS~\cite{hottung2020nlns} and DR-ALNS~\cite{reijnen2024dralns} act on top of a greedy starting solution and do not learn a representation from which a feasible initial solution can be read directly.
 \end{enumerate}
 
 \subsection{Metric Learning and Density-Based Extraction}
@@ -51,4 +51,4 @@ Gazi et al.~\cite{gazi2026argus} & KL metric clustering (ARGUS) & 3-D detector h
 \end{tabular}
 \end{table*}
 
-On the basis of these gaps, a global edge point cloud model (\ag) is developed in this paper. It is trained on six instance sizes under a single causal simulator and compared with a sparse-attention variant, an architecture-matched cross-entropy Transformer, an edge graph attention network based on GATv2, a pointwise multilayer perceptron, DBSCAN decoding, and ALNS started from scratch with several budgets.
+On the basis of these gaps, a global edge point cloud model (\ag) is developed in this paper. It is trained on six instance sizes under a single causal simulator and compared with a sparse-attention variant, an architecture-matched cross-entropy Transformer, an edge graph attention network based on GATv2, a pointwise multilayer perceptron, DBSCAN decoding, and ALNS started from scratch with several budgets. To separate the quality of the learned representation from the effect of the search, the models are compared at iteration~0, before any search, and again after 200 ALNS iterations.

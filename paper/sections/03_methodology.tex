@@ -125,9 +125,29 @@ Two deterministic decoders were evaluated, followed by ALNS refinement.
 \begin{itemize}
     \item \emph{DBSCAN decoding.} The means $\boldsymbol{\mu}_e$ are clustered with DBSCAN~\cite{ester1996dbscan}, using either shared parameters ($\varepsilon = 0.30$, minimum of three samples) or per-size parameters $(\varepsilon_N, m_N)$ tuned on the validation set. Clusters are labeled as truck or drone clusters by their distance to the anchors, and their edges are given priority in a greedy construction.
     \item \emph{\bbt\ decoding.} Continuous affinities $s_e^T = -D_{\mathrm{KL}}(q_e \| p_T)$ and $s_e^D = -D_{\mathrm{KL}}(q_e \| p_D)$ are computed from~\eqref{eq:kl}. A truck tour from $0$ to $N-1$ is built greedily on $s_e^T$ and improved by 2-opt on the road durations~\eqref{eq:truck_time}. Eligible customers whose removal from the tour shortens the makespan are then converted into sorties in order of $s_e^D$, provided that the energy constraint~\eqref{eq:energy} holds, and the sorties are scheduled in launch order on the FIFO deck. The full procedure is given in Algorithm~\ref{alg:bb2}. Every decoded schedule is checked by the simulator, so feasibility at iteration~0 is guaranteed by construction.
-    \item \emph{Warm-started ALNS.} The \bbt\ schedule is used as the starting solution of ALNS with adaptive roulette-wheel operator selection (segment length 25, reaction factor 0.15) and simulated-annealing acceptance with an initial temperature ratio of 0.03. Three destroy operators (random, worst-cost, and Shaw removal) and two repair operators (greedy and regret-2 insertion) are used, together with a 2-opt move on the truck route that preserves existing sorties. In the \emph{plain} variant, destroy scores depend only on cost. In the \emph{guided} variant, the initial latent uncertainties $\sigma_e$ are added to the removal scores, so that edges with ambiguous assignments are removed more often.
+    \item \emph{Warm-started ALNS.} The \bbt\ schedule is used as the starting solution of ALNS with adaptive roulette-wheel operator selection (segment length 25, reaction factor 0.15) and simulated-annealing acceptance with an initial temperature ratio of 0.03. Three destroy operators (random, worst-cost, and Shaw removal) and two repair operators (greedy and regret-2 insertion) are used, together with a 2-opt move on the truck route that preserves existing sorties. In the \emph{plain} variant, only these cost-based operators are used.
+    \item \emph{Uncertainty-guided ALNS.} In the \emph{guided} variant, a fourth destroy operator, referred to as uncertainty prune, is added to the roulette wheel with the same initial weight. From the encoder output at iteration~0, the class posteriors $(p_e^{\mathrm{bg}}, p_e^T, p_e^D) = \mathrm{softmax}(z_e)$ and the mean uncertainty $\bar{\sigma}_e = \frac{1}{8}\sum_{j}\sigma_{e,j}$ are computed for every edge. For the incumbent schedule, each customer $c$ receives the risk score
+\begin{equation}
+r(c) = \begin{cases}
+1 - \bar{p}^{\,T}_{uc v} + \lambda_\sigma \bar{\sigma}_{ucv}, & c \in \pi, \\
+1 - \bar{p}^{\,D}_{lcr} + \lambda_\sigma \bar{\sigma}_{lcr}, & c \in \mathcal{S},
+\end{cases}
+\label{eq:risk}
+\end{equation}
+where $u$ and $v$ are the truck stops before and after a truck customer, $l$ and $r$ are the launch and recovery stops of a drone customer, a bar over a triple denotes the mean over its two incident edges, and $\lambda_\sigma = 0.35$. Customers are sorted by decreasing risk into a list $A$, and the removals are drawn one at a time at position
+\begin{equation}
+i^* = \min\!\left(\left\lfloor U^{3} |A| \right\rfloor,\; |A|-1\right), \qquad U \sim \mathcal{U}(0,1),
+\label{eq:pick}
+\end{equation}
+so that high-risk customers are preferred without being chosen deterministically. Sorties launched or recovered at a removed truck stop are removed with it.
+    \item \emph{Adaptive guidance.} Because the scores in~\eqref{eq:risk} are computed once, they can become outdated as the search changes the route; re-encoding does not help, since the edge features depend only on the instance. In the \emph{adaptive} variant, the normalized risk is therefore blended with the normalized removal cost $\kappa(c)$ of the current solution (the detour saved by removing a truck customer, or half the sortie length of a drone customer):
+\begin{equation}
+\tilde{r}_t(c) = w_t \frac{r(c)}{\max_{c'} r(c')} + (1 - w_t)\frac{\kappa(c)}{\max_{c'} \kappa(c')},
+\label{eq:adaptive}
+\end{equation}
+with $w_t = e^{-t/\tau}$, where $t$ is the iteration and $\tau$ a decay constant. The ranking in~\eqref{eq:pick} is then applied to $\tilde{r}_t$; with $w_t = 1$, the static operator is recovered.
 \end{itemize}
-In the remainder of the paper, ``Scratch@$B$'', ``Plain@$B$'', and ``Guided@$B$'' denote ALNS run for $B$ iterations from a greedy savings tour, from the \bbt\ schedule with plain destruction, and from the \bbt\ schedule with guided destruction, respectively. ``BB2@0'' denotes the \bbt\ schedule without refinement.
+In the remainder of the paper, ``Scratch@$B$'', ``Plain@$B$'', and ``Guided@$B$'' denote ALNS run for $B$ iterations from a greedy savings tour, from the \bbt\ schedule with plain destruction, and from the \bbt\ schedule with guided destruction, respectively; ``Adaptive-$\tau$'' denotes guided destruction with the decaying weight in~\eqref{eq:adaptive}. ``BB2@0'' denotes the \bbt\ schedule without refinement.
 
 \begin{algorithm}[t]
 \caption{\bbt\ Construction and Warm-Started ALNS}
