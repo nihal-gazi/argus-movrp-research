@@ -1,7 +1,7 @@
 # Manuscript (Elsevier JNCA format)
 
 **Probabilistic Edge Embeddings for Warm-Starting Truck–Multi-Drone Routing**
-Ayushman Bhattacharya, Nihal Gazi
+Nihal Gazi, Ayushman Bhattacharya, Debasree Sarkar, Goutam Saha, Saubhagya Kunti
 
 The manuscript targets the *Journal of Network and Computer Applications* (Elsevier) and uses the
 `elsarticle` class in the double-column `5p` layout. The front matter (title, authors, affiliations,

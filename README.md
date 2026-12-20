@@ -8,7 +8,7 @@ This repository contains the code, pretrained weights, benchmark generator, eval
 manuscript ([`paper/main.pdf`](paper/main.pdf)) for:
 
 > **Probabilistic Edge Embeddings for Warm-Starting Truck–Multi-Drone Routing**
-> Ayushman Bhattacharya, Nihal Gazi
+> Nihal Gazi, Ayushman Bhattacharya, Debasree Sarkar, Goutam Saha, Saubhagya Kunti
 
 A truck carries three drones that share one launch and recovery deck. Each instance is turned into a cloud of all
 $N(N-1)$ directed edges. A 0.83 M-parameter Transformer (**ARGUS-Global**) embeds every edge as a Gaussian in
@@ -465,7 +465,7 @@ Hardware used in the paper: a single NVIDIA RTX 4060 Ti (16 GB) for training (27
 
 ```bibtex
 @misc{bhattacharya2026argusmdvrp,
-  author = {Bhattacharya, Ayushman and Gazi, Nihal},
+  author = {Gazi, Nihal and Bhattacharya, Ayushman and Sarkar, Debasree and Saha, Goutam and Kunti, Saubhagya},
   title  = {Probabilistic Edge Embeddings for Warm-Starting Truck--Multi-Drone Routing},
   year   = {2026},
   note   = {Manuscript prepared for the Journal of Network and Computer Applications. Code: https://github.com/nihal-gazi/argus-movrp-research}
