@@ -1,0 +1,108 @@
+[+] Source /home/elixpo/MOVRP/data/elsevier_v3 -> /home/elixpo/MOVRP/data/mdvrp_v3_hq
+  N=50: 2500 instances (0 cached, 2500 to solve), 500 iters x 1 restarts, 12 workers
+    64/2500 done | 1.2 s/instance | ETA 48.4 min
+    128/2500 done | 1.6 s/instance | ETA 62.0 min
+    192/2500 done | 1.5 s/instance | ETA 56.8 min
+    256/2500 done | 1.4 s/instance | ETA 53.0 min
+    320/2500 done | 1.4 s/instance | ETA 50.6 min
+    384/2500 done | 1.4 s/instance | ETA 48.2 min
+    448/2500 done | 1.4 s/instance | ETA 46.2 min
+    512/2500 done | 1.3 s/instance | ETA 44.5 min
+    576/2500 done | 1.3 s/instance | ETA 42.7 min
+    640/2500 done | 1.3 s/instance | ETA 41.4 min
+    704/2500 done | 1.3 s/instance | ETA 39.7 min
+    768/2500 done | 1.3 s/instance | ETA 38.3 min
+    832/2500 done | 1.3 s/instance | ETA 36.8 min
+    896/2500 done | 1.3 s/instance | ETA 35.2 min
+    960/2500 done | 1.3 s/instance | ETA 33.6 min
+    1024/2500 done | 1.3 s/instance | ETA 32.3 min
+    1088/2500 done | 1.3 s/instance | ETA 30.8 min
+    1152/2500 done | 1.3 s/instance | ETA 29.4 min
+    1216/2500 done | 1.3 s/instance | ETA 28.0 min
+    1280/2500 done | 1.3 s/instance | ETA 26.6 min
+    1344/2500 done | 1.3 s/instance | ETA 25.2 min
+    1408/2500 done | 1.3 s/instance | ETA 23.8 min
+    1472/2500 done | 1.3 s/instance | ETA 22.3 min
+    1536/2500 done | 1.3 s/instance | ETA 20.9 min
+    1600/2500 done | 1.3 s/instance | ETA 19.5 min
+    1664/2500 done | 1.3 s/instance | ETA 18.1 min
+    1728/2500 done | 1.3 s/instance | ETA 16.8 min
+    1792/2500 done | 1.3 s/instance | ETA 15.4 min
+    1856/2500 done | 1.3 s/instance | ETA 14.0 min
+    1920/2500 done | 1.3 s/instance | ETA 12.6 min
+    1984/2500 done | 1.3 s/instance | ETA 11.2 min
+    2048/2500 done | 1.3 s/instance | ETA 9.8 min
+    2112/2500 done | 1.3 s/instance | ETA 8.4 min
+    2176/2500 done | 1.3 s/instance | ETA 7.0 min
+    2240/2500 done | 1.3 s/instance | ETA 5.6 min
+    2304/2500 done | 1.3 s/instance | ETA 4.2 min
+    2368/2500 done | 1.3 s/instance | ETA 2.8 min
+    2432/2500 done | 1.3 s/instance | ETA 1.5 min
+    2496/2500 done | 1.3 s/instance | ETA 0.1 min
+    2500/2500 done | 1.3 s/instance | ETA 0.0 min
+  N=50: verifying 2500 schedules with the simulator...
+  N=50: improved 1563/2500 (62.5%), mean 104.45 -> 103.26 min (1.13%)
+  N=75: 2000 instances (0 cached, 2000 to solve), 500 iters x 1 restarts, 12 workers
+    64/2000 done | 2.8 s/instance | ETA 90.8 min
+    128/2000 done | 2.7 s/instance | ETA 82.8 min
+    192/2000 done | 2.6 s/instance | ETA 78.3 min
+    256/2000 done | 2.6 s/instance | ETA 75.7 min
+    320/2000 done | 2.6 s/instance | ETA 73.2 min
+    384/2000 done | 2.6 s/instance | ETA 69.9 min
+    448/2000 done | 2.6 s/instance | ETA 66.5 min
+    512/2000 done | 2.6 s/instance | ETA 63.8 min
+    576/2000 done | 2.6 s/instance | ETA 60.8 min
+    640/2000 done | 2.6 s/instance | ETA 57.9 min
+    704/2000 done | 2.6 s/instance | ETA 55.2 min
+    768/2000 done | 2.6 s/instance | ETA 52.4 min
+    832/2000 done | 2.6 s/instance | ETA 49.7 min
+    896/2000 done | 2.5 s/instance | ETA 46.9 min
+    960/2000 done | 2.5 s/instance | ETA 44.1 min
+    1024/2000 done | 2.5 s/instance | ETA 41.4 min
+    1088/2000 done | 2.6 s/instance | ETA 38.8 min
+    1152/2000 done | 2.6 s/instance | ETA 36.2 min
+    1216/2000 done | 2.6 s/instance | ETA 33.5 min
+    1280/2000 done | 2.6 s/instance | ETA 30.7 min
+    1344/2000 done | 2.6 s/instance | ETA 28.0 min
+    1408/2000 done | 2.6 s/instance | ETA 25.3 min
+    1472/2000 done | 2.6 s/instance | ETA 22.6 min
+    1536/2000 done | 2.6 s/instance | ETA 19.9 min
+    1600/2000 done | 2.6 s/instance | ETA 17.3 min
+    1664/2000 done | 2.6 s/instance | ETA 14.6 min
+    1728/2000 done | 2.6 s/instance | ETA 11.8 min
+    1792/2000 done | 2.6 s/instance | ETA 9.0 min
+    1856/2000 done | 2.6 s/instance | ETA 6.3 min
+    1920/2000 done | 2.6 s/instance | ETA 3.5 min
+    1984/2000 done | 2.6 s/instance | ETA 0.7 min
+    2000/2000 done | 2.6 s/instance | ETA 0.0 min
+  N=75: verifying 2000 schedules with the simulator...
+  N=75: improved 1319/2000 (66.0%), mean 139.32 -> 137.07 min (1.59%)
+  N=100: 1500 instances (0 cached, 1500 to solve), 500 iters x 1 restarts, 12 workers
+    64/1500 done | 3.9 s/instance | ETA 92.4 min
+    128/1500 done | 4.0 s/instance | ETA 91.4 min
+    192/1500 done | 4.0 s/instance | ETA 86.3 min
+    256/1500 done | 4.0 s/instance | ETA 83.7 min
+    320/1500 done | 4.0 s/instance | ETA 78.3 min
+    384/1500 done | 4.0 s/instance | ETA 73.5 min
+    448/1500 done | 4.0 s/instance | ETA 69.6 min
+    512/1500 done | 4.0 s/instance | ETA 65.3 min
+    576/1500 done | 4.0 s/instance | ETA 61.0 min
+    640/1500 done | 4.0 s/instance | ETA 57.3 min
+    704/1500 done | 3.9 s/instance | ETA 52.3 min
+    768/1500 done | 3.9 s/instance | ETA 47.6 min
+    832/1500 done | 3.9 s/instance | ETA 43.1 min
+    896/1500 done | 3.9 s/instance | ETA 38.8 min
+    960/1500 done | 3.8 s/instance | ETA 34.6 min
+    1024/1500 done | 3.8 s/instance | ETA 30.5 min
+    1088/1500 done | 3.8 s/instance | ETA 26.4 min
+    1152/1500 done | 3.8 s/instance | ETA 22.3 min
+    1216/1500 done | 3.8 s/instance | ETA 18.2 min
+    1280/1500 done | 3.8 s/instance | ETA 14.1 min
+    1344/1500 done | 3.8 s/instance | ETA 10.0 min
+    1408/1500 done | 3.8 s/instance | ETA 5.9 min
+    1472/1500 done | 3.8 s/instance | ETA 1.8 min
+    1500/1500 done | 3.8 s/instance | ETA 0.0 min
+  N=100: verifying 1500 schedules with the simulator...
+  N=100: improved 1071/1500 (71.4%), mean 171.59 -> 168.18 min (1.96%)
+[+] Done in 237.1 min. Train on it with:
+    python scripts/train_multiscale.py --data_dir /home/elixpo/MOVRP/data/mdvrp_v3_hq --epochs 50 --fresh
