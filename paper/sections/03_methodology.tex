@@ -1,7 +1,7 @@
 \section{Methodology}
 \label{sec:methodology}
 
-The complete pipeline is shown in Fig.~\ref{fig:architecture}. An instance is first converted into a cloud of directed edges, the edges are embedded by a global Transformer into a Gaussian latent space shaped by an asymmetric KL objective, and the embeddings are decoded into a feasible schedule that is optionally refined by ALNS. Each stage is described in this section.
+Fig.~\ref{fig:architecture} shows the complete pipeline. Each instance is first turned into a cloud of directed edges. A global Transformer then embeds these edges into a Gaussian latent space, which is shaped by an asymmetric KL objective. Finally, the embeddings are decoded into a feasible schedule, which ALNS can refine further. The stages are described one by one below.
 
 \begin{figure*}[t]
 \centering
@@ -12,22 +12,22 @@ The complete pipeline is shown in Fig.~\ref{fig:architecture}. An instance is fi
 
 \subsection{Problem Definition and Fleet Model}
 \label{subsec:physics}
-A static \mdvrp\ instance is defined on a directed graph $G = (V, E)$ with $N = |V|$ vertices placed in a $10\,\mathrm{km} \times 10\,\mathrm{km}$ service area. Vertex $0$ is the start depot, drawn uniformly from $[1000, 4000]^2\,\mathrm{m}$, and vertex $N-1$ is the end depot, drawn uniformly from $[6000, 9000]^2\,\mathrm{m}$. The remaining vertices $C = \{1, \dots, N-2\}$ are customers. Each customer $i \in C$ has a demand $q_i \sim \mathcal{U}(0.5, 2.5)\,\mathrm{kg}$ and a drone-eligibility flag $a_i \sim \mathrm{Bernoulli}(0.8)$, and a customer can be served by drone only if $a_i = 1$ and $q_i \le Q_D = 2.5\,\mathrm{kg}$.
+A static \mdvrp\ instance is defined on a directed graph $G = (V, E)$ with $N = |V|$ vertices placed in a $10\,\mathrm{km} \times 10\,\mathrm{km}$ service area. Vertex $0$ is the start depot, drawn uniformly from $[1000, 4000]^2\,\mathrm{m}$, and vertex $N-1$ is the end depot, drawn uniformly from $[6000, 9000]^2\,\mathrm{m}$. The remaining vertices $C = \{1, \dots, N-2\}$ are customers. Each customer $i \in C$ has a demand $q_i \sim \mathcal{U}(0.5, 2.5)\,\mathrm{kg}$ and a drone-eligibility flag $a_i \sim \mathrm{Bernoulli}(0.8)$. A drone can serve a customer only if $a_i = 1$ and $q_i \le Q_D = 2.5\,\mathrm{kg}$.
 
-The truck follows a route $\pi = (v_0, v_1, \dots, v_K)$ with $v_0 = 0$ and $v_K = N-1$. Road distances are obtained by multiplying the Euclidean distance $d_{ij}$ by a circuity factor $\kappa_{\text{road}} = 1.25$, and the truck travels at $v_T = 10\,\mathrm{m/s}$. The truck travel time on leg $(i,j)$ is therefore given by
+The truck follows a route $\pi = (v_0, v_1, \dots, v_K)$ with $v_0 = 0$ and $v_K = N-1$. Road distances are the Euclidean distances $d_{ij}$ multiplied by a circuity factor $\kappa_{\text{road}} = 1.25$, and the truck travels at $v_T = 10\,\mathrm{m/s}$. The truck travel time on leg $(i,j)$ is therefore
 \begin{equation}
 \tau^T_{ij} = \frac{\kappa_{\text{road}}\, d_{ij}}{v_T}.
 \label{eq:truck_time}
 \end{equation}
 A service time of $t_{\text{serv}}^T = 60\,\mathrm{s}$ is added at each truck stop, and the truck capacity $Q_T = 500\,\mathrm{kg}$ is never binding in the generated instances.
 
-Three identical drones are carried by the truck and share one launch and recovery deck. A sortie $(d, k, u, w)$ assigns drone $d \in \{0, 1, 2\}$ to leave the truck at stop $u \in \pi$, fly directly to an eligible customer $k \in C \setminus \pi$, and return to the truck at a later stop $w \in \pi$ ($u \prec_{\pi} w$). Launches and recoveries are processed in FIFO order, with a separation of $t_{\text{launch}} = 10\,\mathrm{s}$ between launches and $t_{\text{rec}} = 15\,\mathrm{s}$ between recoveries. Each sortie consists of a climb at $5\,\mathrm{m/s}$ to a cruise altitude of $50\,\mathrm{m}$, cruise at $15\,\mathrm{m/s}$, descent at $3\,\mathrm{m/s}$, and a drop-off time of $30\,\mathrm{s}$. Power is computed from parasitic, induced, climb, and descent components for a tare mass of $5\,\mathrm{kg}$ plus the payload $q_k$~\cite{dorling2017drone}. If a drone reaches $w$ before the truck, it hovers until the truck arrives, and the hover energy is counted against the battery limit $E_{\max} = 160\,\mathrm{Wh}$:
+The truck carries three identical drones, which share one launch and recovery deck. In a sortie $(d, k, u, w)$, drone $d \in \{0, 1, 2\}$ leaves the truck at stop $u \in \pi$, flies directly to an eligible customer $k \in C \setminus \pi$, and returns to the truck at a later stop $w \in \pi$ ($u \prec_{\pi} w$). Launches and recoveries are processed in FIFO order, with a separation of $t_{\text{launch}} = 10\,\mathrm{s}$ between launches and $t_{\text{rec}} = 15\,\mathrm{s}$ between recoveries. Each sortie consists of a climb at $5\,\mathrm{m/s}$ to a cruise altitude of $50\,\mathrm{m}$, cruise at $15\,\mathrm{m/s}$, descent at $3\,\mathrm{m/s}$, and a drop-off time of $30\,\mathrm{s}$. Power is computed from parasitic, induced, climb, and descent components for a tare mass of $5\,\mathrm{kg}$ plus the payload $q_k$~\cite{dorling2017drone}. If a drone reaches $w$ before the truck, it hovers until the truck arrives, and the hover energy is counted against the battery limit $E_{\max} = 160\,\mathrm{Wh}$:
 \begin{multline}
 E_{\text{sortie}}(d, k, u, w) = E_{\text{flight}}(q_k, d_{uk}, d_{kw}) \\
 + P_{\text{hover}}(0)\, t_{\text{hover}}(d, w) \le E_{\max}.
 \label{eq:energy}
 \end{multline}
-Conversely, if the truck reaches $w$ first, it waits for the drone, and its departure from $w$ is delayed accordingly. The makespan is the time $T_{\text{arr}}(N-1)$ at which the truck and all drones have arrived at the end depot, and the objective is
+If the truck reaches $w$ first, it waits for the drone and leaves $w$ later. The makespan is the time $T_{\text{arr}}(N-1)$ at which the truck and all drones have reached the end depot, and the objective is
 \begin{equation}
 \min_{\pi, \mathcal{S}} \; C_{\max}(\pi, \mathcal{S}) = \frac{T_{\text{arr}}(N-1)}{60} \quad (\text{min}),
 \label{eq:objective}
@@ -36,7 +36,7 @@ where $\mathcal{S}$ is the set of sorties. The objective in~\eqref{eq:objective}
 
 \begin{table}[t]
 \centering
-\caption{Physical Parameters of the Fleet Simulator}
+\caption{Physical parameters of the fleet simulator.}
 \label{tab:physics_params}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -64,7 +64,7 @@ The \bench\ benchmark was generated with the simulator described above at six si
 
 \subsection{Invariant Edge Point Cloud}
 \label{subsec:edge_cloud}
-Instead of node coordinates, every instance is represented by the set of all $M = N(N-1)$ directed edges $e = (u, v)$, $u \neq v$. Each edge carries a feature vector $\mathbf{x}_e \in \mathbb{R}^{26}$ made up of five blocks:
+Instead of a list of node coordinates, each instance is represented by all of its $M = N(N-1)$ directed edges $e = (u, v)$, $u \neq v$. Each edge carries a feature vector $\mathbf{x}_e \in \mathbb{R}^{26}$ with five blocks:
 \begin{enumerate}
     \item \emph{Tail-node features (4-D):} normalized coordinates, demand, and drone eligibility of $u$.
     \item \emph{Head-node features (4-D):} the same quantities for $v$.
@@ -72,17 +72,17 @@ Instead of node coordinates, every instance is represented by the set of all $M 
     \item \emph{Depot indicators (4-D):} flags marking whether $u$ or $v$ is the start depot or the end depot.
     \item \emph{Relational features (9-D):} the rank of $v$ among the nearest neighbors of $u$ and vice versa, the edge length relative to the shortest outgoing and incoming edge, the projection of the edge on the depot-to-depot axis, the distances $d_{0u}$ and $d_{v,N-1}$, the eligibility $a_v$, and a flag indicating whether the leg is within drone range ($\tau^D_{uv} \le 0.25$ in normalized time).
 \end{enumerate}
-The features are standardized with a mean $\boldsymbol{\mu}_{\text{tr}} \in \mathbb{R}^{26}$ and a standard deviation $\boldsymbol{\sigma}_{\text{tr}} \in \mathbb{R}^{26}$ computed on the training set only. Each edge receives a label $y_e \in \{0, 1, 2\}$ from the reference solution: $0$ for background edges, $1$ for truck edges, and $2$ for drone legs (launch-to-customer and customer-to-recovery). Because the number of solution edges grows only linearly in $N$, more than 98\% of the edges belong to class~0 at $N = 100$.
+The features are standardized with a mean $\boldsymbol{\mu}_{\text{tr}} \in \mathbb{R}^{26}$ and a standard deviation $\boldsymbol{\sigma}_{\text{tr}} \in \mathbb{R}^{26}$ computed on the training set only. Each edge receives a label $y_e \in \{0, 1, 2\}$ from the reference solution: $0$ for background edges, $1$ for truck edges, and $2$ for drone legs (launch-to-customer and customer-to-recovery). Since the number of solution edges grows only linearly with $N$, more than 98\% of the edges are background edges at $N = 100$.
 
 \subsection{Global Edge Transformer Encoder}
 \label{subsec:encoder}
-To capture interactions between edges that may be far apart, for example a launch near the start of the route and a recovery near its end, \ag\ uses unmasked scaled dot-product self-attention~\cite{vaswani2017attention} over all $M$ edges. The standardized cloud $\tilde{\mathbf{X}} \in \mathbb{R}^{B \times M \times 26}$ is linearly projected to $d = 128$ dimensions and passed through $L = 4$ pre-layer-normalization (pre-LN) Transformer blocks with $h = 4$ heads ($d_k = 32$), a GELU feed-forward network of width $d_{\text{ff}} = 512$, and a dropout rate of $0.1$. The encoder is defined by
+Edges that interact can be far apart; a launch near the start of the route, for example, may pair with a recovery near its end. \ag\ therefore lets every edge attend to every other edge through unmasked scaled dot-product self-attention~\cite{vaswani2017attention}. The standardized cloud $\tilde{\mathbf{X}} \in \mathbb{R}^{B \times M \times 26}$ is linearly projected to $d = 128$ dimensions and passed through $L = 4$ pre-layer-normalization (pre-LN) Transformer blocks with $h = 4$ heads ($d_k = 32$), a GELU feed-forward network of width $d_{\text{ff}} = 512$, and a dropout rate of $0.1$. The encoder is defined by
 \begin{align}
 \mathbf{H}^{(0)} &= \mathrm{LN}\!\left(\tilde{\mathbf{X}}\mathbf{W}_{\text{in}} + \mathbf{b}_{\text{in}}\right), \label{eq:enc_in} \\
 \mathbf{U}^{(\ell)} &= \mathbf{H}^{(\ell-1)} + \mathrm{MHA}\!\left(\mathrm{LN}(\mathbf{H}^{(\ell-1)})\right), \label{eq:enc_att} \\
 \mathbf{H}^{(\ell)} &= \mathbf{U}^{(\ell)} + \mathrm{FFN}\!\left(\mathrm{LN}(\mathbf{U}^{(\ell)})\right), \quad \ell = 1,\dots,4. \label{eq:enc_ffn}
 \end{align}
-No positional encoding is used in~\eqref{eq:enc_in}--\eqref{eq:enc_ffn}, so the encoder is equivariant to the order of the edges, and the same 831,120 parameters are shared by all instance sizes. A Gaussian head maps the final hidden state $\mathbf{h}_e^{(4)}$ of each edge to a mean $\boldsymbol{\mu}_e \in \mathbb{R}^8$ and a bounded log standard deviation
+No positional encoding is used in~\eqref{eq:enc_in}--\eqref{eq:enc_ffn}, so the order in which the edges are listed does not matter, and all instance sizes share the same 831,120 parameters. A Gaussian head maps the final hidden state $\mathbf{h}_e^{(4)}$ of each edge to a mean $\boldsymbol{\mu}_e \in \mathbb{R}^8$ and a bounded log standard deviation
 \begin{equation}
 \log \boldsymbol{\sigma}_e = -1 + 3 \tanh\!\left(\mathbf{W}_{\sigma}\mathbf{h}_e^{(4)} + \mathbf{b}_{\sigma}\right) \in [-4,\, 2],
 \label{eq:logsigma}
@@ -140,7 +140,7 @@ i^* = \min\!\left(\left\lfloor U^{3} |A| \right\rfloor,\; |A|-1\right), \qquad U
 \label{eq:pick}
 \end{equation}
 so that high-risk customers are preferred without being chosen deterministically. Sorties launched or recovered at a removed truck stop are removed with it.
-    \item \emph{Adaptive guidance.} Because the scores in~\eqref{eq:risk} are computed once, they can become outdated as the search changes the route; re-encoding does not help, since the edge features depend only on the instance. In the \emph{adaptive} variant, the normalized risk is therefore blended with the normalized removal cost $\kappa(c)$ of the current solution (the detour saved by removing a truck customer, or half the sortie length of a drone customer):
+    \item \emph{Adaptive guidance.} The scores in~\eqref{eq:risk} are computed only once, so they can become outdated as the search changes the route. Re-encoding does not help, because the edge features depend only on the instance, not on the current route. In the \emph{adaptive} variant, the normalized risk is therefore blended with the normalized removal cost $\kappa(c)$ of the current solution (the detour saved by removing a truck customer, or half the sortie length of a drone customer):
 \begin{equation}
 \tilde{r}_t(c) = w_t \frac{r(c)}{\max_{c'} r(c')} + (1 - w_t)\frac{\kappa(c)}{\max_{c'} \kappa(c')},
 \label{eq:adaptive}
@@ -150,7 +150,7 @@ with $w_t = e^{-t/\tau}$, where $t$ is the iteration and $\tau$ a decay constant
 In the remainder of the paper, ``Scratch@$B$'', ``Plain@$B$'', and ``Guided@$B$'' denote ALNS run for $B$ iterations from a greedy savings tour, from the \bbt\ schedule with plain destruction, and from the \bbt\ schedule with guided destruction, respectively; ``Adaptive-$\tau$'' denotes guided destruction with the decaying weight in~\eqref{eq:adaptive}. ``BB2@0'' denotes the \bbt\ schedule without refinement.
 
 \begin{algorithm}[t]
-\caption{\bbt\ Construction and Warm-Started ALNS}
+\caption{\bbt\ construction and warm-started ALNS}
 \label{alg:bb2}
 \footnotesize
 \begin{algorithmic}[1]

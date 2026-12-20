@@ -1,0 +1,5 @@
+- Truck and multi-drone routing was recast as a point cloud of directed edges.
+- A Transformer learned probabilistic edge embeddings with an asymmetric KL loss.
+- Decoded schedules were always feasible and gave strong warm starts for ALNS.
+- KL training gave shorter one-shot routes than cross-entropy and graph baselines.
+- A decaying guidance weight removed the degradation of static uncertainty search.

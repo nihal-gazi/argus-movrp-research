@@ -4,7 +4,7 @@
 [![simulation smoke](https://github.com/nihal-gazi/argus-movrp-research/actions/workflows/simulation-smoke.yml/badge.svg)](https://github.com/nihal-gazi/argus-movrp-research/actions/workflows/simulation-smoke.yml)
 [![paper](https://github.com/nihal-gazi/argus-movrp-research/actions/workflows/paper.yml/badge.svg)](https://github.com/nihal-gazi/argus-movrp-research/actions/workflows/paper.yml)
 
-This repository contains the code, pretrained weights, benchmark generator, evaluation logs and IEEE-format
+This repository contains the code, pretrained weights, benchmark generator, evaluation logs and Elsevier JNCA-format
 manuscript ([`paper/main.pdf`](paper/main.pdf)) for:
 
 > **Probabilistic Edge Embeddings for Warm-Starting Truck–Multi-Drone Routing**
@@ -238,9 +238,9 @@ it is 1.77 min worse than **Plain**, because the uncertainties from iteration 0 
 │   └── argus_global_results.png
 ├── notebooks/
 │   └── colab_dataset_generator.ipynb # Colab benchmark generator (generated from src/; do not edit)
-├── paper/                            # IEEEtran manuscript (see paper/README.md)
+├── paper/                            # elsarticle (JNCA) manuscript (see paper/README.md)
 │   ├── main.tex, main.pdf, references.bib
-│   ├── sections/                     # 00_abstract … 05_conclusion
+│   ├── sections/                     # 01_introduction … 05_conclusion
 │   ├── figures/                      # fig1–fig6 (.pdf for LaTeX, .png for preview)
 │   ├── tables/                       # Numeric dumps the tables were transcribed from
 │   └── scripts/                      # Figure and table generators (read results/)
@@ -424,7 +424,7 @@ flowchart LR
         E["pytest -m slow<br/>generate → train → evaluate"]
     end
     subgraph DOC["paper/** changes"]
-        X["paper.yml<br/>latexmk IEEEtran build<br/>fail on undefined refs/cites<br/>upload main.pdf"]
+        X["paper.yml<br/>latexmk elsarticle build<br/>fail on undefined refs/cites<br/>upload main.pdf"]
     end
     Q --> E
 ```
@@ -468,7 +468,7 @@ Hardware used in the paper: a single NVIDIA RTX 4060 Ti (16 GB) for training (27
   author = {Bhattacharya, Ayushman and Gazi, Nihal},
   title  = {Probabilistic Edge Embeddings for Warm-Starting Truck--Multi-Drone Routing},
   year   = {2026},
-  note   = {Manuscript submitted to IEEE. Code: https://github.com/nihal-gazi/argus-movrp-research}
+  note   = {Manuscript prepared for the Journal of Network and Computer Applications. Code: https://github.com/nihal-gazi/argus-movrp-research}
 }
 ```
 

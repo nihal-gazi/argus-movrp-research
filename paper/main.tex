@@ -1,13 +1,12 @@
 % =====================================================================
 %  Probabilistic Edge Embeddings for Warm-Starting
 %  Truck--Multi-Drone Routing
-%  IEEE conference format (IEEEtran). For a journal version, replace
-%  [conference] with [journal] and move affiliations into \thanks{}.
+%  Elsevier elsarticle, double-column (5p) layout for the
+%  Journal of Network and Computer Applications (JNCA).
 % =====================================================================
-\documentclass[conference]{IEEEtran}
+\documentclass[final,5p,times,twocolumn]{elsarticle}
 
 \usepackage[T1]{fontenc}
-\usepackage{cite}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -20,7 +19,9 @@
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
-% Consistent method and budget names (set in roman type, as preferred by IEEE)
+\biboptions{sort&compress}
+
+% Consistent method and budget names
 \newcommand{\ag}{ARGUS-Global}
 \newcommand{\asp}{ARGUS-Sparse}
 \newcommand{\bbt}{ARGUS-BB2}
@@ -32,37 +33,47 @@
 
 \hyphenation{meta-heuristic meta-heuristics make-span sor-tie sor-ties}
 
+\journal{Journal of Network and Computer Applications}
+
 \begin{document}
+
+\begin{frontmatter}
 
 \title{Probabilistic Edge Embeddings for Warm-Starting Truck--Multi-Drone Routing}
 
-\author{
-\IEEEauthorblockN{Ayushman Bhattacharya}
-\IEEEauthorblockA{\textit{Department of Computer Science and Engineering}\\
-\textit{JIS University}\\
-Kolkata, India\\
-ayushman.elixpo@gmail.com}
-\and
-\IEEEauthorblockN{Nihal Gazi}
-\IEEEauthorblockA{\textit{Department of Computer Science and Engineering}\\
-\textit{Institute of Engineering and Management}\\
-Kolkata, India\\
-nihalg2006@gmail.com}
-}
+\author[jisu]{Ayushman Bhattacharya\corref{cor1}}
+\ead{ayushman.elixpo@gmail.com}
+\author[iem]{Nihal Gazi}
+\ead{nihalg2006@gmail.com}
+\cortext[cor1]{Corresponding author.}
 
-\maketitle
+\affiliation[jisu]{organization={Department of Computer Science and Engineering, JIS University},
+            city={Kolkata},
+            country={India}}
+\affiliation[iem]{organization={Department of Computer Science and Engineering, Institute of Engineering and Management},
+            city={Kolkata},
+            country={India}}
 
-\input{sections/00_abstract}
+\begin{abstract}
+Coordinated truck and multi-drone delivery can shorten last-mile delivery, but it requires the ground route, the drone assignments, the launch and recovery stops, and the battery-feasible timing of every sortie to be planned jointly. Exact methods do not scale to realistic numbers of customers, and adaptive large neighborhood search (ALNS) spends much of its budget recovering from poor greedy starting tours, so good starting solutions that can be produced quickly are important whenever routes must be planned under time pressure. In this study, the multi-drone vehicle routing problem (\mdvrp) was reformulated as a point cloud of directed edges described by scale- and translation-invariant features. An unmasked Transformer encoder (\ag) was trained to map every edge to a Gaussian in a low-dimensional latent space, using an asymmetric Kullback--Leibler (KL) objective that drew truck and drone edges toward separate anchors. A backbone constructor (\bbt) decoded the resulting affinities into feasible schedules, which were used to warm-start ALNS. On held-out uniform and clustered instances, the encoder separated solution edges sharply from the background, and every decoded schedule was feasible. Under identical decoding, the KL-trained encoder appeared to give consistently shorter one-shot routes than graph attention, multilayer perceptron, and cross-entropy Transformer baselines across training seeds, even though these baselines scored higher on edge-level metrics; the advantage narrowed once a long search followed. Warm-started ALNS approached a long-budget reference at a much lower running time, and a decaying uncertainty-guidance weight avoided the degradation of static guidance on the largest instances.
+\end{abstract}
+
+\begin{keyword}
+Truck--drone routing \sep neural combinatorial optimization \sep edge attention \sep Transformer \sep Kullback--Leibler divergence \sep adaptive large neighborhood search \sep warm start
+\end{keyword}
+
+\end{frontmatter}
+
 \input{sections/01_introduction}
 \input{sections/02_literature_review}
 \input{sections/03_methodology}
 \input{sections/04_results_discussion}
 \input{sections/05_conclusion}
 
-\section*{Data and Code Availability}
+\section*{Data availability}
 The instance generator, the causal fleet simulator, the training and ablation scripts, the pretrained checkpoints, and the scripts used to produce every table and figure in this paper are publicly available under the MIT license at \url{https://github.com/nihal-gazi/argus-movrp-research}, together with the evaluation logs from which all reported numbers can be regenerated.
 
-\bibliographystyle{IEEEtran}
+\bibliographystyle{elsarticle-num}
 \bibliography{references}
 
 \end{document}
