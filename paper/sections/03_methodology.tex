@@ -87,7 +87,7 @@ No positional encoding is used in~\eqref{eq:enc_in}--\eqref{eq:enc_ffn}, so the 
 \log \boldsymbol{\sigma}_e = -1 + 3 \tanh\!\left(\mathbf{W}_{\sigma}\mathbf{h}_e^{(4)} + \mathbf{b}_{\sigma}\right) \in [-4,\, 2],
 \label{eq:logsigma}
 \end{equation}
-so that each edge is represented by a diagonal Gaussian $q_e = \mathcal{N}(\boldsymbol{\mu}_e, \mathrm{diag}(\boldsymbol{\sigma}_e^2))$.
+so that, through~\eqref{eq:logsigma}, each edge is represented by a diagonal Gaussian $q_e = \mathcal{N}(\boldsymbol{\mu}_e, \mathrm{diag}(\boldsymbol{\sigma}_e^2))$.
 
 Four comparison models were trained on the same edge clouds with the same schedule and decoded by the same decoder: (i)~\asp\ (831,120 parameters), which reproduces the radius mask of the original ARGUS tracker~\cite{gazi2026argus} by blocking attention between edges whose midpoints are more than $r = 0.20$ normalized units apart; (ii)~\bce\ (813,955 parameters), which keeps the \ag\ backbone but replaces the Gaussian head and the KL objective with a three-class linear head trained with class-weighted cross-entropy; (iii)~\gat\ (1,000,323 parameters), a four-layer GATv2 network~\cite{brody2022gatv2} with $d = 128$ and $h = 4$ that updates node and edge states jointly before a three-class edge classifier; and (iv)~\mlp\ (790,403 parameters), a pointwise four-block pre-LN residual MLP of width 208 with no exchange of information between edges.
 
