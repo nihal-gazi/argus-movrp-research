@@ -1,6 +1,6 @@
 # Manuscript (IEEE format)
 
-**Global Edge Attention and Probabilistic Clustering for Multi-Drone Truck Routing**
+**Probabilistic Edge Embeddings for Warm-Starting Truck–Multi-Drone Routing**
 Ayushman Bhattacharya, Nihal Gazi
 
 The manuscript uses the IEEE conference class (`IEEEtran`, two-column), with author blocks showing

@@ -1,4 +1,4 @@
-# ARGUS-MDVRP: Global Edge Attention and Probabilistic Clustering for Multi-Drone Truck Routing
+# ARGUS-MDVRP: Probabilistic Edge Embeddings for Warm-Starting Truck–Multi-Drone Routing
 
 [![tests](https://github.com/nihal-gazi/argus-movrp-research/actions/workflows/tests.yml/badge.svg)](https://github.com/nihal-gazi/argus-movrp-research/actions/workflows/tests.yml)
 [![simulation smoke](https://github.com/nihal-gazi/argus-movrp-research/actions/workflows/simulation-smoke.yml/badge.svg)](https://github.com/nihal-gazi/argus-movrp-research/actions/workflows/simulation-smoke.yml)
@@ -7,7 +7,7 @@
 This repository contains the code, pretrained weights, benchmark generator, evaluation logs and IEEE-format
 manuscript ([`paper/main.pdf`](paper/main.pdf)) for:
 
-> **Global Edge Attention and Probabilistic Clustering for Multi-Drone Truck Routing**
+> **Probabilistic Edge Embeddings for Warm-Starting Truck–Multi-Drone Routing**
 > Ayushman Bhattacharya, Nihal Gazi
 
 A truck carries three drones that share one launch and recovery deck. Each instance is turned into a cloud of all
@@ -466,7 +466,7 @@ Hardware used in the paper: a single NVIDIA RTX 4060 Ti (16 GB) for training (27
 ```bibtex
 @misc{bhattacharya2026argusmdvrp,
   author = {Bhattacharya, Ayushman and Gazi, Nihal},
-  title  = {Global Edge Attention and Probabilistic Clustering for Multi-Drone Truck Routing},
+  title  = {Probabilistic Edge Embeddings for Warm-Starting Truck--Multi-Drone Routing},
   year   = {2026},
   note   = {Manuscript submitted to IEEE. Code: https://github.com/nihal-gazi/argus-movrp-research}
 }
