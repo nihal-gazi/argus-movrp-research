@@ -113,6 +113,40 @@ def summarize(raw: Dict[int, Dict[str, Any]], seeds: List[int], variants: List[T
     return summary
 
 
+def merge_runs(paths: List[str], out: str) -> None:
+    """Combine per-seed results from several runs (e.g. seeds split across two machines) and re-summarize."""
+    raw: Dict[int, Dict[str, Any]] = {}
+    variant_names: List[str] = []
+    configs = []
+    for path in paths:
+        with open(path, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+        configs.append({"file": os.path.basename(path), **payload["config"]})
+        for v in payload["config"]["variants"].split(","):
+            if v not in variant_names:
+                variant_names.append(v)
+        for seed_s, per_variant in payload["per_seed_raw"].items():
+            seed = int(seed_s)
+            if seed in raw:
+                raise SystemExit(f"seed {seed} appears in more than one file; seeds must be disjoint")
+            raw[seed] = per_variant
+    seeds = sorted(raw)
+    variants = [(v, k) for v, k in VARIANTS if v in variant_names]
+    missing = [(s, v) for s in seeds for v, _ in variants if v not in raw[s]]
+    if missing:
+        raise SystemExit(f"incomplete runs, missing (seed, variant): {missing}")
+    summary = summarize(raw, seeds, variants)
+    merged = {
+        "config": {"merged_from": configs, "seeds": seeds, "variants": ",".join(v for v, _ in variants)},
+        "summary": summary,
+        "per_seed_raw": {str(s): raw[s] for s in seeds},
+    }
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(merged, f, indent=2)
+    print(f"[+] Merged seeds {seeds} from {len(paths)} files -> {out}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data_dir", default=os.path.join(EXP_DIR, "data", "mdvrp_v3"))
@@ -121,7 +155,13 @@ def main() -> None:
     ap.add_argument("--variants", default=",".join(v for v, _ in VARIANTS), help="subset of variant names")
     ap.add_argument("--smoke", action="store_true", help="tiny data and 2 epochs, for testing the script")
     ap.add_argument("--out", default=os.path.join(EXP_DIR, "results", "ablations_multiseed.json"))
+    ap.add_argument("--merge", nargs="+", metavar="JSON",
+                    help="combine result files from runs on different machines (disjoint seeds) into --out")
     args = ap.parse_args()
+
+    if args.merge:
+        merge_runs(args.merge, args.out)
+        return
 
     t_wall = time.perf_counter()
     seeds = [int(s) for s in args.seeds.split(",") if s.strip()]

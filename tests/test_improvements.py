@@ -93,12 +93,10 @@ def test_new_experiment_scripts_have_working_cli():
         assert r.returncode == 0, r.stderr
 
 
-def test_multiseed_summary_aggregates_seeds_and_paired_tests():
-    from scripts.run_multiseed_ablations import VARIANTS, summarize
+def _synthetic_multiseed_raw(seeds, n_graphs=30, rng_seed=0):
+    from scripts.run_multiseed_ablations import VARIANTS
 
-    rng = np.random.default_rng(0)
-    seeds = [42, 43, 44]
-    n_graphs = 30
+    rng = np.random.default_rng(rng_seed)
     raw = {}
     for s in seeds:
         raw[s] = {}
@@ -113,7 +111,14 @@ def test_multiseed_summary_aggregates_seeds_and_paired_tests():
                                       "gap_vs_alns_pct": 20.0 + k, "anchor_kl_truck_auroc": 0.95,
                                       "anchor_kl_truck_prauc": 0.25 + 0.02 * k}
             raw[s][v] = {"splits": splits, "train_sec": 100.0 * (k + 1), "params": 1000 + k}
+    return raw
 
+
+def test_multiseed_summary_aggregates_seeds_and_paired_tests():
+    from scripts.run_multiseed_ablations import VARIANTS, summarize
+
+    seeds = [42, 43, 44]
+    raw = _synthetic_multiseed_raw(seeds)
     out = summarize(raw, seeds, VARIANTS, verbose=False)
     cell = out["test_unseen"]["32"]
     assert set(cell["by_variant"]) == {v for v, _ in VARIANTS}
@@ -123,3 +128,27 @@ def test_multiseed_summary_aggregates_seeds_and_paired_tests():
     assert vr["pooled_seed_mean"]["mean_diff_min"] < 0
     assert vr["pooled_seed_mean"]["wilcoxon_p"] < 1e-3
     assert "ARGUS_Global_Matched" not in cell["vs_reference"]
+
+
+def test_multiseed_merge_combines_disjoint_seed_files(tmp_path):
+    import json
+    import pytest
+    from scripts.run_multiseed_ablations import VARIANTS, merge_runs
+
+    names = ",".join(v for v, _ in VARIANTS)
+    raw = _synthetic_multiseed_raw([42, 43, 44, 45])
+    for name, seeds in (("a.json", [42, 43]), ("b.json", [44, 45])):
+        payload = {"config": {"variants": names, "seeds": seeds}, "summary": {},
+                   "per_seed_raw": {str(s): raw[s] for s in seeds}}
+        (tmp_path / name).write_text(json.dumps(payload))
+
+    out = tmp_path / "merged.json"
+    merge_runs([str(tmp_path / "a.json"), str(tmp_path / "b.json")], str(out))
+    merged = json.loads(out.read_text())
+    assert merged["config"]["seeds"] == [42, 43, 44, 45]
+    cell = merged["summary"]["test_unseen"]["50"]
+    assert len(cell["by_variant"]["Edge_GAT_GNN"]["makespan_mean_min"]["per_seed"]) == 4
+    assert cell["vs_reference"]["Edge_MLP_NoAttn"]["seeds_reference_better"] == 4
+
+    with pytest.raises(SystemExit):
+        merge_runs([str(tmp_path / "a.json"), str(tmp_path / "a.json")], str(tmp_path / "dup.json"))
