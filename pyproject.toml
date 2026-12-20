@@ -3,6 +3,7 @@ name = "argus-movrp"
 version = "0.2.0"
 description = "ARGUS-Global edge attention and BB2-ALNS warm starts for multi-drone truck routing (MD-VRP)"
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [
     { name = "Ayushman Bhattacharya", email = "ayushman.elixpo@gmail.com" },
