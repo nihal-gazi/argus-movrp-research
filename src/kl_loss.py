@@ -120,10 +120,28 @@ class ProbabilisticKLClusterLoss(nn.Module):
         l_sig_n = ((log_sigma - self.log_sigma_noise).pow(2).mean(dim=-1) * mn).sum() / mn.sum().clamp(min=1.0)
 
         k_eff = min(self.knn_k, max(1, M - 1))
-        pdist = torch.cdist(mu, mu, p=2)
-        eye = torch.eye(M, device=device, dtype=torch.bool).unsqueeze(0)
-        nn_dists, _ = torch.topk(-pdist.masked_fill(eye, 1e4), k=k_eff, dim=-1)
-        l_disp = (F.relu(self.disp_radius - (-nn_dists)).mean(dim=-1) * mn).sum() / mn.sum().clamp(min=1.0)
+        # Find exact k-NN indices without materializing (B, M, M) on the autograd tape (saves ~3-6 GB at N=75..100)
+        with torch.no_grad():
+            mu_det = mu.detach()
+            nbr_idx = torch.empty((B, M, k_eff), device=device, dtype=torch.long)
+            row_chunk = 1024
+            for b in range(B):
+                mb = mu_det[b]
+                for s in range(0, M, row_chunk):
+                    e = min(M, s + row_chunk)
+                    d_chunk = torch.cdist(mb[s:e], mb, p=2)
+                    cols = torch.arange(s, e, device=device)
+                    d_chunk[torch.arange(e - s, device=device), cols] = 1e4
+                    _, top_i = torch.topk(-d_chunk, k=k_eff, dim=-1)
+                    nbr_idx[b, s:e] = top_i
+        b_idx = torch.arange(B, device=device).view(B, 1, 1)
+        mu_nbr = mu[b_idx, nbr_idx]  # (B, M, k_eff, D)
+        nn_dists = torch.cdist(
+            mu.reshape(B * M, 1, D),
+            mu_nbr.reshape(B * M, k_eff, D),
+            p=2,
+        ).reshape(B, M, k_eff)
+        l_disp = (F.relu(self.disp_radius - nn_dists).mean(dim=-1) * mn).sum() / mn.sum().clamp(min=1.0)
         l_box = (F.relu(torch.norm(mu, dim=-1) - 5.0).pow(2) * mn).sum() / mn.sum().clamp(min=1.0)
 
         total = (

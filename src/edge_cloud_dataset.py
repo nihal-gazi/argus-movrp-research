@@ -188,11 +188,14 @@ class EdgeCloudMOVRPDataset(Dataset):
             flat = raw_feats.reshape(-1, raw_feats.shape[-1])
             self.feat_mean = flat.mean(dim=0)
             self.feat_std = flat.std(dim=0).clamp(min=1e-5)
+            del flat
         else:
             self.feat_mean = feat_mean.clone()
             self.feat_std = feat_std.clone()
 
-        self.features = (raw_feats - self.feat_mean) / self.feat_std
+        raw_feats -= self.feat_mean
+        raw_feats /= self.feat_std
+        self.features = raw_feats
         self.labels = labels
         self.node_f = node_all
         self.pair_f = pair_all

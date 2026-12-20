@@ -7,6 +7,7 @@ by routing all downstream decoding through `mdvrp_simulator.evaluate_schedule`
 and `AirtightMultiDroneScheduler` (exact 0.00000m ground-truth match).
 """
 
+import gc
 import os
 import math
 import time
@@ -94,11 +95,19 @@ def compute_pooled_feature_stats(
             del raw_hdr
             idx = np.arange(min(g_avail, max_per_scale))
         ds = EdgeCloudMOVRPDataset(pt_path, indices=idx)
-        raw_feats = (ds.features * ds.feat_std + ds.feat_mean).reshape(-1, 26).double()
-        sum_x += raw_feats.sum(dim=0)
-        sum_x2 += (raw_feats * raw_feats).sum(dim=0)
-        total_pts += int(raw_feats.shape[0])
-        del ds, raw_feats
+        flat = ds.features.reshape(-1, 26)
+        ds_std = ds.feat_std.double()
+        ds_mean = ds.feat_mean.double()
+        n_rows = int(flat.shape[0])
+        chunk_rows = 500_000
+        for start in range(0, n_rows, chunk_rows):
+            rf = flat[start : start + chunk_rows].double() * ds_std + ds_mean
+            sum_x += rf.sum(dim=0)
+            sum_x2 += (rf * rf).sum(dim=0)
+            del rf
+        total_pts += n_rows
+        del ds, flat
+        gc.collect()
 
     mean = sum_x / float(max(1, total_pts))
     var = (sum_x2 / float(max(1, total_pts))) - mean.pow(2)
@@ -123,9 +132,15 @@ def load_multiscale_tensors(
     data: Dict[int, Dict[str, Any]] = {}
     for scale_n in scales:
         pt_path = split_pt_path(root, split_name, scale_n)
-        raw = torch.load(pt_path, map_location="cpu", weights_only=False)
-        g_avail = int(raw["node_f"].shape[0])
-        idx = np.arange(min(g_avail, max_per_scale)) if max_per_scale is not None else None
+        raw = None
+        idx = None
+        if keep_routing_metadata or max_per_scale is not None:
+            raw = torch.load(pt_path, map_location="cpu", weights_only=False)
+            g_avail = int(raw["node_f"].shape[0])
+            idx = np.arange(min(g_avail, max_per_scale)) if max_per_scale is not None else None
+            if not keep_routing_metadata:
+                del raw
+                raw = None
         ds = EdgeCloudMOVRPDataset(pt_path, indices=idx, feat_mean=feat_mean, feat_std=feat_std)
 
         entry: Dict[str, Any] = {
@@ -135,7 +150,7 @@ def load_multiscale_tensors(
             "num_edges": int(ds.num_edges),
             "num_graphs": int(len(ds)),
         }
-        if keep_routing_metadata:
+        if keep_routing_metadata and raw is not None:
             lim = len(ds)
             entry["node_f"] = ds.node_f.numpy()
             entry["pair_f"] = ds.pair_f.numpy()
@@ -157,6 +172,7 @@ def load_multiscale_tensors(
                 }
         data[int(scale_n)] = entry
         del raw, ds
+        gc.collect()
     return data
 
 

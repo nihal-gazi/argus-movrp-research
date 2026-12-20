@@ -1,0 +1,81 @@
+[+] Device: cuda | Dataset root: C:\Users\user\Desktop\IEM\IEM projects\Prof Debasree Sarkar\argus-movrp\data\mdvrp_v3_hq | Smoke=False | Epochs=50
+[+] Training tensors moved to GPU (3.65 GiB resident)
+[+] Loaded & pooled-normalized Train=15,000 graphs, Val=850 graphs in 92.9s
+[*] ARGUS-Global initialized on cuda (params=831,120)
+  [Ep  1/50 | 263.5s | ETA 215.2m] tr=1.953 kl=48.6 | valLoss=2.019 TrAU=0.9362 DrAU=0.9114 | Probe(F1=0.296 DM=0.008) *BEST*
+  [Ep  2/50 | 263.5s | ETA 228.4m] tr=1.806 kl=47.3 | valLoss=2.044 TrAU=0.9329 DrAU=0.9089
+  [Ep  3/50 | 262.6s | ETA 221.1m] tr=1.780 (ce=0.438, t=2.765, d=0.085) kl=46.5
+  [Ep  4/50 | 263.6s | ETA 212.9m] tr=1.766 kl=46.6 | valLoss=1.961 TrAU=0.9418 DrAU=0.9177 *BEST*
+  [Ep  5/50 | 262.5s | ETA 208.0m] tr=1.752 (ce=0.433, t=2.718, d=0.082) kl=47.1
+  [Ep  6/50 | 263.2s | ETA 201.7m] tr=1.737 kl=46.9 | valLoss=1.955 TrAU=0.9435 DrAU=0.9165 *BEST*
+  [Ep  7/50 | 272.7s | ETA 198.2m] tr=1.732 (ce=0.427, t=2.698, d=0.080) kl=46.7
+  [Ep  8/50 | 260.5s | ETA 192.2m] tr=1.723 kl=47.4 | valLoss=1.906 TrAU=0.9489 DrAU=0.9210 *BEST*
+  [Ep  9/50 | 261.1s | ETA 187.6m] tr=1.713 (ce=0.424, t=2.659, d=0.079) kl=47.4
+  [Ep 10/50 | 263.0s | ETA 182.3m] tr=1.709 kl=47.8 | valLoss=1.903 TrAU=0.9493 DrAU=0.9178 | Probe(F1=0.315 DM=0.012)
+  [Ep 11/50 | 260.9s | ETA 180.0m] tr=1.701 (ce=0.422, t=2.632, d=0.079) kl=48.3
+  [Ep 12/50 | 262.1s | ETA 174.6m] tr=1.695 kl=47.9 | valLoss=1.906 TrAU=0.9515 DrAU=0.9123
+  [Ep 13/50 | 262.9s | ETA 169.8m] tr=1.689 (ce=0.419, t=2.613, d=0.078) kl=48.4
+  [Ep 14/50 | 269.0s | ETA 165.0m] tr=1.685 kl=48.6 | valLoss=1.879 TrAU=0.9521 DrAU=0.9184 *BEST*
+  [Ep 15/50 | 268.6s | ETA 160.7m] tr=1.683 (ce=0.418, t=2.603, d=0.078) kl=48.3
+  [Ep 16/50 | 264.9s | ETA 155.8m] tr=1.678 kl=48.7 | valLoss=1.872 TrAU=0.9537 DrAU=0.9181 *BEST*
+  [Ep 17/50 | 264.2s | ETA 151.3m] tr=1.675 (ce=0.415, t=2.598, d=0.077) kl=49.0
+  [Ep 18/50 | 265.2s | ETA 146.4m] tr=1.670 kl=48.7 | valLoss=1.874 TrAU=0.9509 DrAU=0.9238 *BEST*
+  [Ep 19/50 | 262.6s | ETA 141.9m] tr=1.664 (ce=0.413, t=2.569, d=0.077) kl=49.3
+  [Ep 20/50 | 266.2s | ETA 137.1m] tr=1.661 kl=49.5 | valLoss=1.840 TrAU=0.9523 DrAU=0.9231 | Probe(F1=0.318 DM=0.025) *BEST*
+  [Ep 21/50 | 263.2s | ETA 133.4m] tr=1.657 (ce=0.412, t=2.558, d=0.077) kl=49.8
+  [Ep 22/50 | 264.8s | ETA 128.6m] tr=1.655 kl=49.9 | valLoss=1.835 TrAU=0.9543 DrAU=0.9224 *BEST*
+  [Ep 23/50 | 267.9s | ETA 124.1m] tr=1.649 (ce=0.411, t=2.539, d=0.077) kl=49.7
+  [Ep 24/50 | 263.6s | ETA 119.3m] tr=1.645 kl=49.4 | valLoss=1.834 TrAU=0.9549 DrAU=0.9234 *BEST*
+  [Ep 25/50 | 265.7s | ETA 114.8m] tr=1.642 (ce=0.409, t=2.532, d=0.076) kl=49.8
+  [Ep 26/50 | 261.3s | ETA 110.0m] tr=1.637 kl=50.0 | valLoss=1.813 TrAU=0.9548 DrAU=0.9242 *BEST*
+  [Ep 27/50 | 261.7s | ETA 105.4m] tr=1.636 (ce=0.406, t=2.528, d=0.075) kl=50.2
+  [Ep 28/50 | 267.4s | ETA 100.7m] tr=1.630 kl=50.0 | valLoss=1.803 TrAU=0.9568 DrAU=0.9235 *BEST*
+  [Ep 29/50 | 266.2s | ETA  96.2m] tr=1.627 (ce=0.406, t=2.500, d=0.076) kl=50.4
+  [Ep 30/50 | 266.1s | ETA  91.5m] tr=1.624 kl=50.0 | valLoss=1.794 TrAU=0.9568 DrAU=0.9257 | Probe(F1=0.338 DM=0.035) *BEST*
+  [Ep 31/50 | 264.1s | ETA  87.3m] tr=1.619 (ce=0.402, t=2.506, d=0.074) kl=49.9
+  [Ep 32/50 | 262.8s | ETA  82.6m] tr=1.616 kl=50.5 | valLoss=1.790 TrAU=0.9565 DrAU=0.9254
+  [Ep 33/50 | 262.4s | ETA  78.0m] tr=1.613 (ce=0.402, t=2.483, d=0.075) kl=50.3
+  [Ep 34/50 | 263.0s | ETA  73.3m] tr=1.609 kl=50.3 | valLoss=1.782 TrAU=0.9575 DrAU=0.9273 *BEST*
+  [Ep 35/50 | 263.4s | ETA  68.8m] tr=1.607 (ce=0.401, t=2.475, d=0.075) kl=50.7
+  [Ep 36/50 | 266.3s | ETA  64.1m] tr=1.603 kl=51.0 | valLoss=1.781 TrAU=0.9578 DrAU=0.9263
+  [Ep 37/50 | 264.4s | ETA  59.6m] tr=1.600 (ce=0.399, t=2.459, d=0.075) kl=50.9
+  [Ep 38/50 | 263.1s | ETA  54.9m] tr=1.597 kl=50.9 | valLoss=1.772 TrAU=0.9577 DrAU=0.9266 *BEST*
+  [Ep 39/50 | 265.7s | ETA  50.4m] tr=1.595 (ce=0.398, t=2.451, d=0.074) kl=51.3
+  [Ep 40/50 | 260.4s | ETA  45.7m] tr=1.592 kl=51.2 | valLoss=1.773 TrAU=0.9570 DrAU=0.9255 | Probe(F1=0.344 DM=0.037)
+  [Ep 41/50 | 260.6s | ETA  41.3m] tr=1.589 (ce=0.397, t=2.438, d=0.074) kl=50.7
+  [Ep 42/50 | 263.9s | ETA  36.7m] tr=1.587 kl=51.4 | valLoss=1.776 TrAU=0.9569 DrAU=0.9263
+  [Ep 43/50 | 259.9s | ETA  32.1m] tr=1.587 (ce=0.397, t=2.435, d=0.074) kl=51.5
+  [Ep 44/50 | 264.2s | ETA  27.5m] tr=1.585 kl=50.8 | valLoss=1.764 TrAU=0.9580 DrAU=0.9268 *BEST*
+  [Ep 45/50 | 269.3s | ETA  22.9m] tr=1.582 (ce=0.395, t=2.429, d=0.074) kl=51.3
+  [Ep 46/50 | 267.3s | ETA  18.3m] tr=1.581 kl=51.1 | valLoss=1.763 TrAU=0.9582 DrAU=0.9273 *BEST*
+  [Ep 47/50 | 265.8s | ETA  13.7m] tr=1.580 (ce=0.395, t=2.423, d=0.074) kl=51.4
+  [Ep 48/50 | 261.8s | ETA   9.1m] tr=1.580 kl=51.4 | valLoss=1.766 TrAU=0.9584 DrAU=0.9264
+  [Ep 49/50 | 261.1s | ETA   4.6m] tr=1.579 (ce=0.396, t=2.415, d=0.075) kl=51.3
+  [Ep 50/50 | 261.2s | ETA   0.0m] tr=1.577 kl=51.4 | valLoss=1.763 TrAU=0.9584 DrAU=0.9267 | Probe(F1=0.346 DM=0.042)
+
+[+] Device: cuda | Dataset root: C:\Users\user\Desktop\IEM\IEM projects\Prof Debasree Sarkar\argus-movrp\data\mdvrp_v3_hq | Smoke=False | Epochs=50
+
+[+] Tuning DBSCAN hyperparameters on full validation set (zero test leakage)...
+  Val N= 12 -> ARGUS (eps=0.30, ms=3) | Random (eps=0.12, ms=3)
+  Val N= 20 -> ARGUS (eps=0.30, ms=4) | Random (eps=0.12, ms=3)
+  Val N= 32 -> ARGUS (eps=0.30, ms=4) | Random (eps=0.08, ms=3)
+  Val N= 50 -> ARGUS (eps=0.22, ms=3) | Random (eps=0.08, ms=3)
+  Val N= 75 -> ARGUS (eps=0.15, ms=4) | Random (eps=0.06, ms=3)
+  Val N=100 -> ARGUS (eps=0.15, ms=6) | Random (eps=0.06, ms=3)
+  Universal Shared Val-Tuned ARGUS DBSCAN -> (eps=0.30, ms=3) [175.9s]
+
+================ EVALUATING SPLIT: test_unseen ================
+  N= 12 (150g) | TrAU: 0.450->0.9563 | DrAU: 0.706->0.8877 | DB-F1(Tr/Dr): 0.485/0.480 DM=0.220 ARI=+0.396 | Ms: Rand=61.1m DB=54.1m KL2=51.3m Iter0=52.0m W50=40.0m W200=38.9m GT=38.9m
+  N= 20 (150g) | TrAU: 0.425->0.9562 | DrAU: 0.720->0.8960 | DB-F1(Tr/Dr): 0.385/0.407 DM=0.023 ARI=+0.362 | Ms: Rand=78.4m DB=75.8m KL2=70.5m Iter0=71.9m W50=57.9m W200=55.3m GT=55.1m
+  N= 32 (200g) | TrAU: 0.386->0.9514 | DrAU: 0.731->0.9163 | DB-F1(Tr/Dr): 0.297/0.379 DM=0.000 ARI=+0.331 | Ms: Rand=149.4m DB=99.6m KL2=94.6m Iter0=96.7m W50=81.1m W200=76.9m GT=76.8m
+  N= 50 (150g) | TrAU: 0.354->0.9553 | DrAU: 0.722->0.9370 | DB-F1(Tr/Dr): 0.271/0.340 DM=0.000 ARI=+0.306 | Ms: Rand=165.9m DB=133.3m KL2=127.0m Iter0=128.9m W50=110.8m W200=105.0m GT=103.6m
+  N= 75 (100g) | TrAU: 0.328->0.9608 | DrAU: 0.706->0.9524 | DB-F1(Tr/Dr): 0.233/0.305 DM=0.000 ARI=+0.295 | Ms: Rand=287.9m DB=173.2m KL2=166.4m Iter0=169.8m W50=145.9m W200=138.2m GT=137.3m
+  N=100 (100g) | TrAU: 0.312->0.9666 | DrAU: 0.689->0.9601 | DB-F1(Tr/Dr): 0.222/0.283 DM=0.000 ARI=+0.278 | Ms: Rand=284.5m DB=212.4m KL2=203.5m Iter0=208.4m W50=181.3m W200=169.9m GT=169.3m
+
+================ EVALUATING SPLIT: test_ood_clustered ================
+  N= 32 (100g) | TrAU: 0.448->0.9412 | DrAU: 0.696->0.9092 | DB-F1(Tr/Dr): 0.285/0.353 DM=0.000 ARI=+0.249 | Ms: Rand=77.2m DB=66.6m KL2=63.8m Iter0=64.7m W50=55.2m W200=52.9m GT=52.8m
+  N= 50 (100g) | TrAU: 0.418->0.9416 | DrAU: 0.689->0.9315 | DB-F1(Tr/Dr): 0.236/0.301 DM=0.000 ARI=+0.230 | Ms: Rand=100.5m DB=89.0m KL2=85.5m Iter0=87.2m W50=76.5m W200=72.5m GT=71.6m
+
+[+] ALL DONE in 39.39 min!
+    Summary JSON -> C:\Users\user\Desktop\IEM\IEM projects\Prof Debasree Sarkar\argus-movrp\results\argus_global_summary_hq.json
+    Summary Plot -> C:\Users\user\Desktop\IEM\IEM projects\Prof Debasree Sarkar\argus-movrp\results\argus_global_results_hq.png

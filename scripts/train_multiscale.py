@@ -11,6 +11,7 @@ Gaussian KL divergence separation in R^8 + k-NN noise dispersion) across all 15,
      vs Pure Truck 2-Opt, NN+Savings (Iter=0), and Scratch TrueALNSSolver (50..500 iters).
 """
 
+import gc
 import os
 import sys
 import json
@@ -839,15 +840,23 @@ def main():
     )
 
     if not args.eval_only:
-        train_data = load_multiscale_tensors(
-            root, "train", ALL_TRAIN_SCALES, feat_mean, feat_std, keep_routing_metadata=False, max_per_scale=max_tr
-        )
         if args.gpu_data and device.type == "cuda":
-            # Keep the whole training set resident in VRAM: removes the per-step host gather and copy
-            for entry in train_data.values():
+            # Stream one scale at a time into VRAM to keep host RAM low on 16 GB machines
+            train_data = {}
+            for sc_n in ALL_TRAIN_SCALES:
+                part = load_multiscale_tensors(
+                    root, "train", (sc_n,), feat_mean, feat_std, keep_routing_metadata=False, max_per_scale=max_tr
+                )
+                entry = part[sc_n]
                 entry["features"] = entry["features"].to(device)
                 entry["labels"] = entry["labels"].to(device)
+                train_data[sc_n] = entry
+                del part
             print(f"[+] Training tensors moved to GPU ({torch.cuda.memory_allocated() / 2**30:.2f} GiB resident)")
+        else:
+            train_data = load_multiscale_tensors(
+                root, "train", ALL_TRAIN_SCALES, feat_mean, feat_std, keep_routing_metadata=False, max_per_scale=max_tr
+            )
         tot_tr = sum(d["num_graphs"] for d in train_data.values())
         tot_va = sum(d["num_graphs"] for d in val_data.values())
         print(f"[+] Loaded & pooled-normalized Train={tot_tr:,} graphs, Val={tot_va:,} graphs in {time.perf_counter()-t_load0:.1f}s")
@@ -867,10 +876,16 @@ def main():
             resume=not args.fresh,
         )
         del train_data
+        gc.collect()
         if device.type == "cuda":
             torch.cuda.empty_cache()
     else:
         history = list(ckpt.get("history", []))
+        if os.path.exists(latest_ckpt):
+            lckpt = torch.load(latest_ckpt, map_location="cpu", weights_only=False)
+            if len(lckpt.get("history", [])) > len(history):
+                history = list(lckpt["history"])
+            del lckpt
         model_global = ARGUSPointCloudEncoder(
             in_dim=26, d_model=128, nhead=4, num_layers=4, dim_feedforward=512, latent_dim=8, dropout=0.1, attention_mode="global"
         ).to(device)
