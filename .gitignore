@@ -47,3 +47,6 @@ paper/bibtex.log
 .idea/
 .DS_Store
 Thumbs.db
+
+# Relabelled dataset copies (scripts/relabel_dataset.py)
+data/*_hq*/
