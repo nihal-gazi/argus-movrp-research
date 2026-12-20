@@ -273,10 +273,12 @@ def train_multiscale_argus(
                 batches.append((scale_n, perm[s_i : s_i + bs]))
         rng.shuffle(batches)
 
-        ep_loss, ep_ce, ep_tight, ep_disp, ep_kl = [], [], [], [], []
+        # Per-step metrics stay on the device; one host sync per epoch instead of five per step
+        ep_sums = torch.zeros(5, device=device)
+        n_steps = 0
         for scale_n, idx in batches:
             entry = train_data[scale_n]
-            idx_t = torch.as_tensor(idx, dtype=torch.long)
+            idx_t = torch.as_tensor(idx, dtype=torch.long, device=entry["features"].device)
             xb = entry["features"][idx_t].to(device, non_blocking=True)
             yb = entry["labels"][idx_t].long().to(device, non_blocking=True)
 
@@ -288,11 +290,12 @@ def train_multiscale_argus(
             torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
             optimizer.step()
 
-            ep_loss.append(float(ld["loss"].detach()))
-            ep_ce.append(float(ld["l_ce"]))
-            ep_tight.append(float(ld["l_tight"]))
-            ep_disp.append(float(ld["l_disp"]))
-            ep_kl.append(float(ld["mean_kl_c2i"]))
+            ep_sums += torch.stack([
+                ld["loss"].detach(), ld["l_ce"], ld["l_tight"], ld["l_disp"], ld["mean_kl_c2i"]
+            ]).float()
+            n_steps += 1
+
+        ep_loss, ep_ce, ep_tight, ep_disp, ep_kl = (ep_sums / max(1, n_steps)).tolist()
 
         scheduler.step()
         ep_sec = time.perf_counter() - t_ep0
@@ -306,11 +309,11 @@ def train_multiscale_argus(
             "lr": float(optimizer.param_groups[0]["lr"]),
             "ep_sec": float(ep_sec),
             "elapsed_sec": float(tot_sec),
-            "train_loss": float(np.mean(ep_loss)),
-            "train_ce": float(np.mean(ep_ce)),
-            "train_tight": float(np.mean(ep_tight)),
-            "train_disp": float(np.mean(ep_disp)),
-            "train_kl_c2i": float(np.mean(ep_kl)),
+            "train_loss": float(ep_loss),
+            "train_ce": float(ep_ce),
+            "train_tight": float(ep_tight),
+            "train_disp": float(ep_disp),
+            "train_kl_c2i": float(ep_kl),
         }
 
         if ep == 1 or ep % eval_every == 0 or ep == epochs:
@@ -804,6 +807,7 @@ def main():
     parser.add_argument("--smoke", action="store_true", help="Run tiny fast end-to-end smoke check (2 epochs)")
     parser.add_argument("--tag", type=str, default="", help="Suffix for checkpoint and result files, e.g. hq -> argus_global_best_hq.pt; keeps the published checkpoint untouched")
     parser.add_argument("--fresh", action="store_true", help="Ignore existing latest checkpoint and train from scratch")
+    parser.add_argument("--gpu_data", action="store_true", help="Keep training tensors in VRAM (needs ~4 GB extra; use on 12 GB+ GPUs)")
     parser.add_argument("--eval_only", action="store_true", help="Skip training and evaluate best saved checkpoint")
     args = parser.parse_args()
 
@@ -833,6 +837,12 @@ def main():
         train_data = load_multiscale_tensors(
             root, "train", ALL_TRAIN_SCALES, feat_mean, feat_std, keep_routing_metadata=False, max_per_scale=max_tr
         )
+        if args.gpu_data and device.type == "cuda":
+            # Keep the whole training set resident in VRAM: removes the per-step host gather and copy
+            for entry in train_data.values():
+                entry["features"] = entry["features"].to(device)
+                entry["labels"] = entry["labels"].to(device)
+            print(f"[+] Training tensors moved to GPU ({torch.cuda.memory_allocated() / 2**30:.2f} GiB resident)")
         tot_tr = sum(d["num_graphs"] for d in train_data.values())
         tot_va = sum(d["num_graphs"] for d in val_data.values())
         print(f"[+] Loaded & pooled-normalized Train={tot_tr:,} graphs, Val={tot_va:,} graphs in {time.perf_counter()-t_load0:.1f}s")
@@ -852,6 +862,8 @@ def main():
             resume=not args.fresh,
         )
         del train_data
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
     else:
         ckpt = torch.load(best_ckpt, map_location="cpu", weights_only=False)
         feat_mean = ckpt["feat_mean"]
