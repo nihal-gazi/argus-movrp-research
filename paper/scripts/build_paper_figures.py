@@ -16,8 +16,7 @@ and verified Figure 2 case metadata to: paper/tables/fig2_verified_case.json
 import os
 import sys
 import json
-import math
-from typing import Dict, Any, List, Tuple
+from typing import Dict, Any
 
 import numpy as np
 import torch
@@ -25,7 +24,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
-from sklearn.decomposition import PCA
 
 # Paths
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
