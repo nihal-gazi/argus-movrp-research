@@ -38,6 +38,7 @@ physics check, and that schedule warm-starts adaptive large neighborhood search 
 9. [Reproducing the paper](#9-reproducing-the-paper)
 10. [Known limitations](#10-known-limitations)
 11. [Citation](#11-citation)
+12. [License](#12-license)
 
 ---
 
@@ -473,3 +474,10 @@ Hardware used in the paper: a single NVIDIA RTX 4060 Ti (16 GB) for training (27
 
 The edge-cloud KL formulation builds on ARGUS for particle tracking: N. Gazi et al., *EPJ Web of Conferences* 370,
 01032 (2026), doi:10.1051/epjconf/202637001032.
+
+---
+
+## 12. License
+
+The code, pretrained checkpoints and evaluation logs are released under the [MIT License](LICENSE).
+The manuscript in `paper/` is not covered by this license; its copyright will follow the publisher's terms.
