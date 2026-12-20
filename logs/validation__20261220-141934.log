@@ -1,0 +1,449 @@
+ARGUS-MDVRP validation run
+Date:      2026-12-20T14:19:34+05:30
+Host:        |  MINGW64_NT-10.0-26300 3.6.4-b9f03e96.x86_64
+Commit:    8fb6f0b (Merge branch 'main' of https://github.com/nihal-gazi/argus-movrp-research)
+Branch:    main
+Dirty:     0 changed file(s)
+Python:    /c/Users/user/AppData/Local/Programs/Python/Python310/python.exe  (Python 3.10.0)
+Threads:   4   Full: 1   Quick: 0   Data dir: data/mdvrp_v3
+
+================================================================
+STAGE: environment
+CMD:   /c/Users/user/AppData/Local/Programs/Python/Python310/python.exe -c 
+import platform, torch, numpy, scipy, sklearn, matplotlib
+print("python", platform.python_version())
+print("torch", torch.__version__, "| cuda available:", torch.cuda.is_available())
+if torch.cuda.is_available():
+    p = torch.cuda.get_device_properties(0)
+    print("gpu", p.name, f"{p.total_memory/2**30:.1f} GiB")
+print("numpy", numpy.__version__, "| scipy", scipy.__version__, "| sklearn", sklearn.__version__, "| matplotlib", matplotlib.__version__)
+
+START: 2026-12-20T14:19:34+05:30
+================================================================
+python 3.10.0
+torch 2.13.0+cu126 | cuda available: True
+gpu NVIDIA GeForce RTX 4060 Ti 16.0 GiB
+numpy 2.2.6 | scipy 1.15.3 | sklearn 1.7.2 | matplotlib 3.10.8
+END:   2026-12-20T14:19:40+05:30  exit=0  (6s)
+
+================================================================
+STAGE: nvidia-smi
+CMD:   nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+START: 2026-12-20T14:19:40+05:30
+================================================================
+name, memory.total [MiB], driver_version
+NVIDIA GeForce RTX 4060 Ti, 16380 MiB, 621.24
+END:   2026-12-20T14:19:40+05:30  exit=0  (0s)
+
+RAM:    CPUs: 4
+
+================================================================
+STAGE: lint (ruff)
+CMD:   /c/Users/user/AppData/Local/Programs/Python/Python310/python.exe -m ruff check .
+START: 2026-12-20T14:19:41+05:30
+================================================================
+F401 [*] `math` imported but unused
+  --> paper_original\scripts\build_paper_figures.py:17:8
+   |
+15 | import sys
+16 | import json
+17 | import math
+   |        ^^^^
+18 | from typing import Dict, Any, List, Tuple
+   |
+help: Remove unused import: `math`
+
+F401 [*] `typing.List` imported but unused
+  --> paper_original\scripts\build_paper_figures.py:18:31
+   |
+16 | import json
+17 | import math
+18 | from typing import Dict, Any, List, Tuple
+   |                               ^^^^
+19 |
+20 | import numpy as np
+   |
+help: Remove unused import
+
+F401 [*] `typing.Tuple` imported but unused
+  --> paper_original\scripts\build_paper_figures.py:18:37
+   |
+16 | import json
+17 | import math
+18 | from typing import Dict, Any, List, Tuple
+   |                                     ^^^^^
+19 |
+20 | import numpy as np
+   |
+help: Remove unused import
+
+F401 [*] `sklearn.decomposition.PCA` imported but unused
+  --> paper_original\scripts\build_paper_figures.py:26:35
+   |
+24 | import matplotlib.pyplot as plt
+25 | from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+26 | from sklearn.decomposition import PCA
+   |                                   ^^^
+27 |
+28 | # Paths
+   |
+help: Remove unused import: `sklearn.decomposition.PCA`
+
+Found 4 errors.
+[*] 4 fixable with the `--fix` option.
+END:   2026-12-20T14:19:41+05:30  exit=1  (0s)
+
+================================================================
+STAGE: fast tests
+CMD:   /c/Users/user/AppData/Local/Programs/Python/Python310/python.exe -m pytest -v -p no:cacheprovider -m not slow
+START: 2026-12-20T14:19:41+05:30
+================================================================
+============================= test session starts =============================
+platform win32 -- Python 3.10.0, pytest-9.0.3, pluggy-1.6.0 -- C:\Users\user\AppData\Local\Programs\Python\Python310\python.exe
+rootdir: C:\Users\user\Desktop\IEM\IEM projects\Prof Debasree Sarkar\argus-movrp
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.11.0, dash-4.0.0, typeguard-4.5.2
+collecting ... collected 17 items / 1 deselected / 16 selected
+
+tests/test_argus_global.py::test_edge_point_cloud_schema_and_labels PASSED [  6%]
+tests/test_argus_global.py::test_global_vs_sparse_encoders_and_kl_loss PASSED [ 12%]
+tests/test_argus_global.py::test_dbscan_metrics_and_causal_decoder PASSED [ 18%]
+tests/test_argus_global.py::test_external_baselines_forward_and_backward PASSED [ 25%]
+tests/test_colab_dataset_generator.py::test_colab_notebook_end_to_end_smoke_and_argus_compat PASSED [ 31%]
+tests/test_colab_dataset_generator.py::test_local_cli_eta_only_and_torch_free_workers PASSED [ 37%]
+tests/test_colab_dataset_generator.py::test_shard_resume_and_iteration_isolation PASSED [ 43%]
+tests/test_improvements.py::test_prior_weight_one_reproduces_static_operator PASSED [ 50%]
+tests/test_improvements.py::test_prior_weight_zero_follows_current_removal_cost PASSED [ 56%]
+tests/test_improvements.py::test_adaptive_guided_alns_stays_feasible_and_monotone PASSED [ 62%]
+tests/test_improvements.py::test_relabel_never_worsens_labels_and_passes_integrity PASSED [ 68%]
+tests/test_improvements.py::test_new_experiment_scripts_have_working_cli PASSED [ 75%]
+tests/test_improvements.py::test_multiseed_summary_aggregates_seeds_and_paired_tests PASSED [ 81%]
+tests/test_multiscale_pipeline.py::test_pooled_stats_match_exact_concat PASSED [ 87%]
+tests/test_multiscale_pipeline.py::test_unified_decoders_and_warmstart_alns PASSED [ 93%]
+tests/test_multiscale_pipeline.py::test_launch_ordered_sorties_preserves_replay_feasibility PASSED [100%]
+
+================= 16 passed, 1 deselected in 64.82s (0:01:04) =================
+END:   2026-12-20T14:20:50+05:30  exit=0  (69s)
+
+================================================================
+STAGE: notebook in sync with generator
+CMD:   bash -c /c/Users/user/AppData/Local/Programs/Python/Python310/python.exe scripts/build_colab_dataset_notebook.py && git diff --exit-code --stat notebooks/colab_dataset_generator.ipynb
+START: 2026-12-20T14:20:50+05:30
+================================================================
+Generated Colab notebook -> C:\Users\user\Desktop\IEM\IEM projects\Prof Debasree Sarkar\argus-movrp\notebooks\colab_dataset_generator.ipynb
+ notebooks/colab_dataset_generator.ipynb | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+END:   2026-12-20T14:20:51+05:30  exit=1  (1s)
+
+================================================================
+STAGE: slow end-to-end test (generate -> train -> evaluate)
+CMD:   /c/Users/user/AppData/Local/Programs/Python/Python310/python.exe -m pytest -v -p no:cacheprovider -m slow --durations=5
+START: 2026-12-20T14:20:51+05:30
+================================================================
+============================= test session starts =============================
+platform win32 -- Python 3.10.0, pytest-9.0.3, pluggy-1.6.0 -- C:\Users\user\AppData\Local\Programs\Python\Python310\python.exe
+rootdir: C:\Users\user\Desktop\IEM\IEM projects\Prof Debasree Sarkar\argus-movrp
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.11.0, dash-4.0.0, typeguard-4.5.2
+collecting ... collected 17 items / 16 deselected / 1 selected
+
+tests/test_multiscale_pipeline.py::test_smoke_end_to_end_cli PASSED      [100%]
+
+============================= slowest 5 durations =============================
+120.12s call     tests/test_multiscale_pipeline.py::test_smoke_end_to_end_cli
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+================ 1 passed, 16 deselected in 123.87s (0:02:03) =================
+END:   2026-12-20T14:22:58+05:30  exit=0  (127s)
+
+================================================================
+STAGE: pretrained quickstart (N=12,20,32,50)
+CMD:   /c/Users/user/AppData/Local/Programs/Python/Python310/python.exe scripts/evaluate_quickstart.py --scales 12,20,32,50 --num_graphs 3 --alns_iters 100
+START: 2026-12-20T14:22:58+05:30
+================================================================
+[*] Loaded pretrained ARGUS-Global (831,120 params) on cuda
+[*] Running quickstart benchmark: scales=[12, 20, 32, 50], graphs/scale=3, alns_iters=100
+
+Scale |   TrAU |   DrAU |  T2O(m) | BB2@0(m) |  Scr@100(m) |  Warm@100(m) | Feasible
+----------------------------------------------------------------------------------
+N=12  | 0.9307 | 0.7834 |   75.57 |    55.19 |      37.39 |       35.80 |   100.0%
+N=20  | 0.8712 | 0.8603 |   97.19 |    71.48 |      66.46 |       57.28 |   100.0%
+N=32  | 0.9023 | 0.8982 |  130.65 |    98.22 |      89.37 |       81.79 |   100.0%
+N=50  | 0.9529 | 0.9431 |  170.33 |   126.51 |     109.85 |      105.89 |   100.0%
+END:   2026-12-20T14:23:48+05:30  exit=0  (50s)
+
+================================================================
+STAGE: re-evaluate flagship checkpoint on full test sets
+CMD:   /c/Users/user/AppData/Local/Programs/Python/Python310/python.exe scripts/train_multiscale.py --data_dir data/mdvrp_v3 --eval_only
+START: 2026-12-20T14:23:49+05:30
+================================================================
+[+] Device: cuda | Dataset root: C:\Users\user\Desktop\IEM\IEM projects\Prof Debasree Sarkar\argus-movrp\data\elsevier_v3 | Smoke=False | Epochs=50
+
+[+] Tuning DBSCAN hyperparameters on full validation set (zero test leakage)...
+  Val N= 12 -> ARGUS (eps=0.30, ms=3) | Random (eps=0.12, ms=3)
+  Val N= 20 -> ARGUS (eps=0.15, ms=3) | Random (eps=0.12, ms=3)
+  Val N= 32 -> ARGUS (eps=0.30, ms=6) | Random (eps=0.08, ms=3)
+  Val N= 50 -> ARGUS (eps=0.22, ms=4) | Random (eps=0.08, ms=3)
+  Val N= 75 -> ARGUS (eps=0.15, ms=4) | Random (eps=0.06, ms=3)
+  Val N=100 -> ARGUS (eps=0.15, ms=6) | Random (eps=0.06, ms=3)
+  Universal Shared Val-Tuned ARGUS DBSCAN -> (eps=0.30, ms=3) [339.6s]
+
+================ EVALUATING SPLIT: test_unseen ================
+  N= 12 (150g) | TrAU: 0.450->0.9578 | DrAU: 0.706->0.8864 | DB-F1(Tr/Dr): 0.488/0.482 DM=0.183 ARI=+0.396 | Ms: Rand=61.1m DB=54.4m KL2=51.3m Iter0=52.0m W50=40.3m W200=39.1m GT=38.9m
+  N= 20 (150g) | TrAU: 0.425->0.9550 | DrAU: 0.720->0.8964 | DB-F1(Tr/Dr): 0.391/0.386 DM=0.030 ARI=+0.357 | Ms: Rand=78.4m DB=80.1m KL2=71.1m Iter0=71.9m W50=58.3m W200=55.9m GT=55.1m
+  N= 32 (200g) | TrAU: 0.386->0.9518 | DrAU: 0.731->0.9153 | DB-F1(Tr/Dr): 0.295/0.375 DM=0.000 ARI=+0.331 | Ms: Rand=149.4m DB=100.6m KL2=94.7m Iter0=96.7m W50=80.4m W200=76.7m GT=76.8m
+  N= 50 (150g) | TrAU: 0.354->0.9555 | DrAU: 0.722->0.9360 | DB-F1(Tr/Dr): 0.270/0.337 DM=0.000 ARI=+0.309 | Ms: Rand=165.9m DB=133.2m KL2=126.2m Iter0=128.9m W50=109.8m W200=104.6m GT=103.6m
+  N= 75 (100g) | TrAU: 0.328->0.9604 | DrAU: 0.706->0.9514 | DB-F1(Tr/Dr): 0.238/0.302 DM=0.000 ARI=+0.292 | Ms: Rand=287.9m DB=173.2m KL2=165.7m Iter0=169.8m W50=147.0m W200=138.0m GT=137.3m
+  N=100 (100g) | TrAU: 0.312->0.9667 | DrAU: 0.689->0.9593 | DB-F1(Tr/Dr): 0.221/0.280 DM=0.000 ARI=+0.276 | Ms: Rand=284.5m DB=212.1m KL2=203.9m Iter0=208.4m W50=181.2m W200=169.3m GT=169.3m
+
+================ EVALUATING SPLIT: test_ood_clustered ================
+  N= 32 (100g) | TrAU: 0.448->0.9365 | DrAU: 0.696->0.9091 | DB-F1(Tr/Dr): 0.269/0.348 DM=0.000 ARI=+0.280 | Ms: Rand=77.2m DB=65.4m KL2=63.5m Iter0=64.7m W50=55.6m W200=53.1m GT=52.8m
+  N= 50 (100g) | TrAU: 0.418->0.9407 | DrAU: 0.689->0.9320 | DB-F1(Tr/Dr): 0.232/0.304 DM=0.000 ARI=+0.254 | Ms: Rand=100.5m DB=89.3m KL2=85.4m Iter0=87.2m W50=75.9m W200=72.6m GT=71.6m
+
+[+] ALL DONE in 45.15 min!
+    Summary JSON -> C:\Users\user\Desktop\IEM\IEM projects\Prof Debasree Sarkar\argus-movrp\results\argus_global_summary.json
+    Summary Plot -> C:\Users\user\Desktop\IEM\IEM projects\Prof Debasree Sarkar\argus-movrp\results\argus_global_results.png
+END:   2026-12-20T15:09:03+05:30  exit=0  (2714s)
+
+================================================================
+STAGE: diff of results/ against committed paper numbers
+CMD:   bash -c git diff --stat -- results/ && git diff -U0 -- results/argus_global_summary.json | head -200
+START: 2026-12-20T15:09:03+05:30
+================================================================
+ results/argus_global_results.png  | Bin 352787 -> 359446 bytes
+ results/argus_global_summary.json | 472 +++++++++++++++++++-------------------
+ 2 files changed, 236 insertions(+), 236 deletions(-)
+diff --git a/results/argus_global_summary.json b/results/argus_global_summary.json
+index 7960bff..9616940 100644
+--- a/results/argus_global_summary.json
++++ b/results/argus_global_summary.json
+@@ -3 +3 @@
+-    "data_dir": "C:\\Users\\user\\Desktop\\IEM\\IEM projects\\Prof Debasree Sarkar\\MOVRP\\experiments\\exp_29_argus_global\\elsevier_v3",
++    "data_dir": "data/mdvrp_v3",
+@@ -12 +12 @@
+-    "resolved_root": "C:\\Users\\user\\Desktop\\IEM\\IEM projects\\Prof Debasree Sarkar\\MOVRP\\experiments\\exp_29_argus_global\\elsevier_v3\\elsevier_v3",
++    "resolved_root": "C:\\Users\\user\\Desktop\\IEM\\IEM projects\\Prof Debasree Sarkar\\argus-movrp\\data\\elsevier_v3",
+@@ -17,2 +17,2 @@
+-    "scheduler_physics": "elsevier_dataset_gen.AirtightMultiDroneScheduler",
+-    "total_wall_sec": 2252.183901199998
++    "scheduler_physics": "mdvrp_simulator.AirtightMultiDroneScheduler",
++    "total_wall_sec": 2708.3420984999975
+@@ -83 +83 @@
+-      "gpu_infer_ms_per_graph": 0.08487266665421582,
++      "gpu_infer_ms_per_graph": 0.06920333330829938,
+@@ -280,4 +280,4 @@
+-        "argus_dbscan_latency_mean_ms": 2.1811293332575583,
+-        "argus_kl2opt_mean_min": 51.816158663617735,
+-        "argus_kl2opt_gap_pct": 36.530557106690345,
+-        "argus_kl2opt_latency_mean_ms": 2.358373333360456,
++        "argus_dbscan_latency_mean_ms": 2.1378866662659375,
++        "argus_kl2opt_mean_min": 51.34457780153583,
++        "argus_kl2opt_gap_pct": 35.25996142080177,
++        "argus_kl2opt_latency_mean_ms": 3.3148859994253144,
+@@ -318 +318 @@
+-          "latency_mean_ms": 1.7158708339290267
++          "latency_mean_ms": 1.6946416659872436
+@@ -324 +324 @@
+-          "latency_mean_ms": 62.91268750010204
++          "latency_mean_ms": 69.3545874995228
+@@ -330 +330 @@
+-          "latency_mean_ms": 248.99723750074068
++          "latency_mean_ms": 274.1428249986105
+@@ -336 +336 @@
+-          "latency_mean_ms": 370.2116375005365
++          "latency_mean_ms": 411.4702541664883
+@@ -342 +342 @@
+-          "latency_mean_ms": 604.4731333342194
++          "latency_mean_ms": 667.2178916669509
+@@ -347,5 +347,5 @@
+-          "makespan_mean_min": 51.816158663617735,
+-          "makespan_std_min": 8.925023256242838,
+-          "gap_vs_alns_pct": 36.530557106690345,
+-          "win_or_tie_rate_pct": 0.0,
+-          "latency_mean_ms": 2.558886000066801
++          "makespan_mean_min": 51.34457780153583,
++          "makespan_std_min": 8.871012338450758,
++          "gap_vs_alns_pct": 35.25996142080177,
++          "win_or_tie_rate_pct": 0.6666666666666667,
++          "latency_mean_ms": 3.5118579996439316
+@@ -354,5 +354,5 @@
+-          "makespan_mean_min": 40.274068400201735,
+-          "makespan_std_min": 8.478901488692886,
+-          "gap_vs_alns_pct": 4.173126462788741,
+-          "win_or_tie_rate_pct": 35.333333333333336,
+-          "latency_mean_ms": 63.03364466681767
++          "makespan_mean_min": 40.287549530276316,
++          "makespan_std_min": 8.412003625323392,
++          "gap_vs_alns_pct": 4.288555385761715,
++          "win_or_tie_rate_pct": 34.66666666666667,
++          "latency_mean_ms": 70.9489246662512
+@@ -361,5 +361,5 @@
+-          "makespan_mean_min": 39.570537624148876,
+-          "makespan_std_min": 8.557607049483941,
+-          "gap_vs_alns_pct": 2.1176439372322085,
+-          "win_or_tie_rate_pct": 48.66666666666667,
+-          "latency_mean_ms": 123.22919466678283
++          "makespan_mean_min": 39.56186447114271,
++          "makespan_std_min": 8.485210305240784,
++          "gap_vs_alns_pct": 2.167625406456065,
++          "win_or_tie_rate_pct": 48.0,
++          "latency_mean_ms": 137.18966799924
+@@ -368,5 +368,5 @@
+-          "makespan_mean_min": 39.09511639746232,
+-          "makespan_std_min": 8.659896274101602,
+-          "gap_vs_alns_pct": 0.6767986073570901,
+-          "win_or_tie_rate_pct": 58.666666666666664,
+-          "latency_mean_ms": 243.94123266657218
++          "makespan_mean_min": 39.135010145029,
++          "makespan_std_min": 8.631717219967683,
++          "gap_vs_alns_pct": 0.8607742924212354,
++          "win_or_tie_rate_pct": 56.00000000000001,
++          "latency_mean_ms": 269.61512733115035
+@@ -380 +380 @@
+-      "gpu_infer_ms_per_graph": 0.20816666668300363,
++      "gpu_infer_ms_per_graph": 0.1319826666925413,
+@@ -577,4 +577,4 @@
+-        "argus_dbscan_latency_mean_ms": 7.448384666786298,
+-        "argus_kl2opt_mean_min": 71.87250242742188,
+-        "argus_kl2opt_gap_pct": 31.723718120219043,
+-        "argus_kl2opt_latency_mean_ms": 8.05056599994714,
++        "argus_dbscan_latency_mean_ms": 7.314778666865703,
++        "argus_kl2opt_mean_min": 71.08705134044666,
++        "argus_kl2opt_gap_pct": 30.23292186061774,
++        "argus_kl2opt_latency_mean_ms": 11.653202000015881,
+@@ -615 +615 @@
+-          "latency_mean_ms": 5.761883332828195
++          "latency_mean_ms": 6.326270832384277
+@@ -621 +621 @@
+-          "latency_mean_ms": 158.1464499993975
++          "latency_mean_ms": 170.76566249791844
+@@ -627 +627 @@
+-          "latency_mean_ms": 615.9765833329706
++          "latency_mean_ms": 659.7294749990397
+@@ -633 +633 @@
+-          "latency_mean_ms": 909.2357708326139
++          "latency_mean_ms": 992.1449999989514
+@@ -639 +639 @@
+-          "latency_mean_ms": 1488.602858332797
++          "latency_mean_ms": 1620.4206249991937
+@@ -644,3 +644,3 @@
+-          "makespan_mean_min": 71.87250242742188,
+-          "makespan_std_min": 7.026519996637726,
+-          "gap_vs_alns_pct": 31.723718120219043,
++          "makespan_mean_min": 71.08705134044666,
++          "makespan_std_min": 7.038038449702818,
++          "gap_vs_alns_pct": 30.23292186061774,
+@@ -648 +648 @@
+-          "latency_mean_ms": 8.304830666529599
++          "latency_mean_ms": 11.908032666251529
+@@ -651,5 +651,5 @@
+-          "makespan_mean_min": 58.74920939024441,
+-          "makespan_std_min": 7.034424338020655,
+-          "gap_vs_alns_pct": 7.170836183008978,
+-          "win_or_tie_rate_pct": 22.0,
+-          "latency_mean_ms": 170.9898800000762
++          "makespan_mean_min": 58.31426486728342,
++          "makespan_std_min": 6.942937153678776,
++          "gap_vs_alns_pct": 6.326217069897679,
++          "win_or_tie_rate_pct": 21.333333333333336,
++          "latency_mean_ms": 186.04424999939513
+@@ -658,5 +658,5 @@
+-          "makespan_mean_min": 57.299961180623356,
+-          "makespan_std_min": 7.099890946589445,
+-          "gap_vs_alns_pct": 4.436490696075279,
+-          "win_or_tie_rate_pct": 30.0,
+-          "latency_mean_ms": 332.9949533334486
++          "makespan_mean_min": 56.92336962370335,
++          "makespan_std_min": 6.954479025067449,
++          "gap_vs_alns_pct": 3.6906698365852404,
++          "win_or_tie_rate_pct": 28.666666666666668,
++          "latency_mean_ms": 355.3459186658922
+@@ -665,5 +665,5 @@
+-          "makespan_mean_min": 56.288574772072884,
+-          "makespan_std_min": 7.45216480363421,
+-          "gap_vs_alns_pct": 2.475156527761859,
+-          "win_or_tie_rate_pct": 41.333333333333336,
+-          "latency_mean_ms": 651.0438553332401
++          "makespan_mean_min": 55.91367454340469,
++          "makespan_std_min": 7.2483623708712805,
++          "gap_vs_alns_pct": 1.7496732470502274,
++          "win_or_tie_rate_pct": 40.666666666666664,
++          "latency_mean_ms": 691.1984973330983
+@@ -677 +677 @@
+-      "gpu_infer_ms_per_graph": 0.5141759999969508,
++      "gpu_infer_ms_per_graph": 0.3464220000023488,
+@@ -874,4 +874,4 @@
+-        "argus_dbscan_latency_mean_ms": 20.647258999943006,
+-        "argus_kl2opt_mean_min": 96.6223412181409,
+-        "argus_kl2opt_gap_pct": 26.42719392560165,
+-        "argus_kl2opt_latency_mean_ms": 22.163844499827974,
++        "argus_dbscan_latency_mean_ms": 20.37494700103707,
++        "argus_kl2opt_mean_min": 94.73712328626726,
++        "argus_kl2opt_gap_pct": 23.98412089162646,
++        "argus_kl2opt_latency_mean_ms": 32.184407000095234,
+@@ -912 +912 @@
+-          "latency_mean_ms": 13.855754166343104
++          "latency_mean_ms": 14.21975833363831
+@@ -918 +918 @@
+-          "latency_mean_ms": 528.5657374997754
++          "latency_mean_ms": 550.1069833329287
+@@ -924 +924 @@
+-          "latency_mean_ms": 2152.8600791663544
++          "latency_mean_ms": 2255.0463041679905
+@@ -930 +930 @@
+-          "latency_mean_ms": 3187.0266749995913
++          "latency_mean_ms": 3420.4564083326354
+@@ -936 +936 @@
+-          "latency_mean_ms": 5253.946879166658
++          "latency_mean_ms": 5643.682787501651
+@@ -941,5 +941,5 @@
+-          "makespan_mean_min": 96.6223412181409,
+-          "makespan_std_min": 7.160511623062618,
+-          "gap_vs_alns_pct": 26.42719392560165,
+-          "win_or_tie_rate_pct": 0.0,
+-          "latency_mean_ms": 22.489353499749996
++          "makespan_mean_min": 94.73712328626726,
++          "makespan_std_min": 6.54021138781703,
++          "gap_vs_alns_pct": 23.98412089162646,
++          "win_or_tie_rate_pct": 0.5,
++          "latency_mean_ms": 32.53247049979109
+@@ -948,5 +948,5 @@
+-          "makespan_mean_min": 81.62773660594212,
+-          "makespan_std_min": 7.63930433438369,
+-          "gap_vs_alns_pct": 6.573809374185,
+-          "win_or_tie_rate_pct": 18.5,
+-          "latency_mean_ms": 536.5115324998442
+END:   2026-12-20T15:09:04+05:30  exit=0  (1s)
+Regenerated summary saved to logs/validation__20261220-141934_argus_global_summary.json; results/ restored.
+
+================================================================
+STAGE: paper build (IEEEtran)
+CMD:   bash -c cd paper && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex >/dev/null &&      ! grep -E 'undefined|multiply defined' main.log && pdfinfo main.pdf | grep Pages
+START: 2026-12-20T15:09:04+05:30
+================================================================
+Latexmk: Missing bbl file 'main.bbl' in following:
+ No file main.bbl.
+Latexmk: Using bibtex to make bibliography file(s).
+Latexmk: Using bibtex to make bibliography file(s).
+Latexmk: Using bibtex to make bibliography file(s).
+Pages:           12
+END:   2026-12-20T15:09:13+05:30  exit=0  (9s)
+
+================================================================
+SUMMARY  (2026-12-20T15:09:13+05:30)
+================================================================
+PASS  6s  environment
+PASS  0s  nvidia-smi
+FAIL  0s  lint (ruff) (exit 1)
+PASS  69s  fast tests
+FAIL  1s  notebook in sync with generator (exit 1)
+PASS  127s  slow end-to-end test (generate -> train -> evaluate)
+PASS  50s  pretrained quickstart (N=12,20,32,50)
+PASS  2714s  re-evaluate flagship checkpoint on full test sets
+PASS  1s  diff of results/ against committed paper numbers
+PASS  9s  paper build (IEEEtran)
+
+Log file: logs/validation__20261220-141934.log
+Commit it with:  git add logs/ && git commit -m "logs: validation run on " && git push
