@@ -1,0 +1,26 @@
+[+] Device: cuda | Dataset root: /home/elixpo/MOVRP/data/elsevier_v3 | Smoke=False | Epochs=50
+
+[+] Tuning DBSCAN hyperparameters on full validation set (zero test leakage)...
+  Val N= 12 -> ARGUS (eps=0.30, ms=3) | Random (eps=0.12, ms=3)
+  Val N= 20 -> ARGUS (eps=0.22, ms=3) | Random (eps=0.12, ms=3)
+  Val N= 32 -> ARGUS (eps=0.30, ms=4) | Random (eps=0.08, ms=3)
+  Val N= 50 -> ARGUS (eps=0.22, ms=4) | Random (eps=0.08, ms=3)
+  Val N= 75 -> ARGUS (eps=0.15, ms=4) | Random (eps=0.06, ms=3)
+  Val N=100 -> ARGUS (eps=0.15, ms=6) | Random (eps=0.06, ms=3)
+  Universal Shared Val-Tuned ARGUS DBSCAN -> (eps=0.15, ms=3) [82.0s]
+
+================ EVALUATING SPLIT: test_unseen ================
+  N= 12 (150g) | TrAU: 0.450->0.9577 | DrAU: 0.706->0.8865 | DB-F1(Tr/Dr): 0.485/0.482 DM=0.180 ARI=+0.395 | Ms: Rand=60.6m DB=54.5m KL2=51.4m Iter0=52.0m W50=40.3m W200=39.1m GT=38.9m
+  N= 20 (150g) | TrAU: 0.425->0.9550 | DrAU: 0.720->0.8964 | DB-F1(Tr/Dr): 0.385/0.400 DM=0.020 ARI=+0.359 | Ms: Rand=78.5m DB=76.9m KL2=71.0m Iter0=71.9m W50=58.3m W200=55.9m GT=55.1m
+  N= 32 (200g) | TrAU: 0.386->0.9518 | DrAU: 0.731->0.9153 | DB-F1(Tr/Dr): 0.295/0.375 DM=0.000 ARI=+0.327 | Ms: Rand=150.0m DB=99.6m KL2=94.8m Iter0=96.7m W50=80.5m W200=76.9m GT=76.8m
+  N= 50 (150g) | TrAU: 0.354->0.9555 | DrAU: 0.722->0.9359 | DB-F1(Tr/Dr): 0.270/0.337 DM=0.000 ARI=+0.309 | Ms: Rand=166.2m DB=133.2m KL2=126.1m Iter0=128.9m W50=109.4m W200=104.5m GT=103.6m
+  N= 75 (100g) | TrAU: 0.328->0.9604 | DrAU: 0.706->0.9514 | DB-F1(Tr/Dr): 0.237/0.302 DM=0.000 ARI=+0.293 | Ms: Rand=280.6m DB=173.2m KL2=165.6m Iter0=169.8m W50=147.0m W200=138.2m GT=137.3m
+  N=100 (100g) | TrAU: 0.312->0.9667 | DrAU: 0.689->0.9593 | DB-F1(Tr/Dr): 0.221/0.279 DM=0.000 ARI=+0.276 | Ms: Rand=288.8m DB=212.2m KL2=203.8m Iter0=208.4m W50=181.6m W200=170.3m GT=169.3m
+
+================ EVALUATING SPLIT: test_ood_clustered ================
+  N= 32 (100g) | TrAU: 0.448->0.9364 | DrAU: 0.696->0.9091 | DB-F1(Tr/Dr): 0.275/0.348 DM=0.000 ARI=+0.236 | Ms: Rand=76.1m DB=65.6m KL2=63.4m Iter0=64.7m W50=55.7m W200=53.1m GT=52.8m
+  N= 50 (100g) | TrAU: 0.418->0.9407 | DrAU: 0.689->0.9320 | DB-F1(Tr/Dr): 0.237/0.304 DM=0.000 ARI=+0.254 | Ms: Rand=99.9m DB=89.3m KL2=85.7m Iter0=87.2m W50=76.2m W200=72.8m GT=71.6m
+
+[+] ALL DONE in 35.92 min!
+    Summary JSON -> /home/elixpo/MOVRP/results/argus_global_summary_base.json
+    Summary Plot -> /home/elixpo/MOVRP/results/argus_global_results_base.png
