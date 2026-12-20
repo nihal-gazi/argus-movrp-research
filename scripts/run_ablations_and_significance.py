@@ -463,7 +463,7 @@ def main():
         ablation_results["paired_stats"] = ab_stats
         del ab_splits
 
-    # Part 2: Flagship 50-Epoch ARGUS-Global + BB2 + Uncertainty Destroy + Wilcoxon across ALL 1,050 Test Graphs
+    # Part 2: Flagship 50-Epoch ARGUS-Global + BB2 + Uncertainty Prune Destroy + Wilcoxon across ALL 1,050 Test Graphs
     out_path = os.path.join(res_dir, f"ablations_and_significance{suffix}.json")
     existing_out: Dict[str, Any] = {}
     if os.path.exists(out_path):

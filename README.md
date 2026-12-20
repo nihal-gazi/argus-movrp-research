@@ -188,7 +188,7 @@ flowchart TD
     A11 --> A12
 ```
 
-**Guided** ALNS adds the initial latent uncertainty σ_e to the destroy scores. It helps for N ≤ 50, but at N = 100
+**Guided** ALNS adds a fourth **Uncertainty Prune** (`uncertainty_prune`) destroy operator driven by the initial KL posteriors and latent uncertainty σ_e. It helps for N ≤ 50, but at N = 100
 it is 1.77 min worse than **Plain**, because the uncertainties from iteration 0 go stale (see
 [§10](#10-known-limitations)).
 
@@ -435,7 +435,7 @@ Hardware used in the paper: a single NVIDIA RTX 4060 Ti (16 GB) for training (27
   batch size 4, so N ≥ 500 needs sparsified candidate edges or linear attention.
 - **DBSCAN decoding fails beyond N = 20.** Exact cluster recovery (double majority) drops to 0 for N ≥ 32, because
   solution edges become O(N⁻¹) of the cloud. ARGUS-BB2 avoids this by ranking instead of clustering.
-- **Stale uncertainty.** Guided ALNS uses σ_e from iteration 0 only and falls behind Plain ALNS at N = 100.
+- **Stale uncertainty.** Guided ALNS (`uncertainty_prune`) uses σ_e from iteration 0 only and falls behind Plain ALNS at N = 100.
 - **Heuristic labels.** Labels and references come from ALNS, not an exact solver, and the large-N training
   labels use fewer iterations (300–400).
 - **Single configuration.** Deterministic travel times, one truck, three drones and a fixed 160 Wh battery.

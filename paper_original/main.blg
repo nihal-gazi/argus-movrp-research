@@ -1,0 +1,51 @@
+This is BibTeX, Version 0.99e
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: main.aux
+Reallocating 'name_of_file' (item size: 1) to 15 items.
+The style file: elsarticle-num.bst
+Reallocating 'name_of_file' (item size: 1) to 11 items.
+Database file #1: references.bib
+Warning--empty pages in brody2022gatv2
+Warning--empty pages in kool2019attention
+You've used 25 entries,
+            2952 wiz_defined-function locations,
+            833 strings with 10753 characters,
+and the built_in function-call counts, 9919 in all, are:
+= -- 976
+> -- 307
+< -- 16
++ -- 119
+- -- 94
+* -- 726
+:= -- 1262
+add.period$ -- 44
+call.type$ -- 25
+change.case$ -- 26
+chr.to.int$ -- 0
+cite$ -- 27
+duplicate$ -- 329
+empty$ -- 1085
+format.name$ -- 118
+if$ -- 2573
+int.to.chr$ -- 0
+int.to.str$ -- 25
+missing$ -- 25
+newline$ -- 102
+num.names$ -- 25
+pop$ -- 156
+preamble$ -- 1
+purify$ -- 0
+quote$ -- 0
+skip$ -- 697
+stack$ -- 0
+substring$ -- 628
+swap$ -- 154
+text.length$ -- 16
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 0
+warning$ -- 2
+while$ -- 72
+width$ -- 27
+write$ -- 262
+(There were 2 warnings)

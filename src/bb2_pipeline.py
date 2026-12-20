@@ -420,7 +420,7 @@ def extract_launch_ordered_sorties(raw_sorties: Sequence[Any]) -> List[Dict[str,
     ]
 
 
-def kl_uncertainty_removal(
+def uncertainty_prune(
     instance: MOVRPInstance,
     tour: List[int],
     sorties: List[Dict[str, int]],
@@ -432,7 +432,7 @@ def kl_uncertainty_removal(
     power_p: float = 3.0,
 ) -> Tuple[List[int], List[Dict[str, int]], List[int]]:
     """
-    Probabilistic ARGUS Destroy Operator: targets customers on low-KL-confidence or high
+    Uncertainty Prune Destroy Operator: targets customers on low-KL-confidence or high
     epistemic-uncertainty (`sigma_e`) incident edges before unpruned physical ALNS repair.
     """
     node_risk: List[Tuple[int, float]] = []
@@ -464,7 +464,7 @@ def _run_alns_loop(
     uncert_fields: Optional[Tuple[np.ndarray, np.ndarray, np.ndarray]] = None,
     algo_prefix: str = "ARGUS+ALNS",
 ) -> Dict[int, Dict[str, Any]]:
-    """Shared warm-start ALNS engine optionally augmented with ARGUS KL+sigma uncertainty destroy."""
+    """Shared warm-start ALNS engine optionally augmented with the ARGUS Uncertainty Prune destroy operator."""
     t0 = time.perf_counter()
     rng = np.random.default_rng(int(seed))
     solver = TrueALNSSolver(num_drones=3, iterations=max(checkpoint_iterations))
@@ -515,7 +515,7 @@ def _run_alns_loop(
             p_tour, p_sorties, removed = shaw_relatedness_removal(instance, curr_tour, curr_sorties, q, rng)
         else:
             p_tr, p_dr, sig_m = uncert_fields  # type: ignore[misc]
-            p_tour, p_sorties, removed = kl_uncertainty_removal(instance, curr_tour, curr_sorties, q, rng, p_tr, p_dr, sig_m)
+            p_tour, p_sorties, removed = uncertainty_prune(instance, curr_tour, curr_sorties, q, rng, p_tr, p_dr, sig_m)
 
         if r_idx == 0:
             new_tour, new_sorties = greedy_repair(instance, p_tour, p_sorties, removed, rng, solver.num_drones, solver.drone_cfg, solver.truck_cfg)
@@ -609,7 +609,7 @@ def run_argus_guided_alns(
 ) -> Dict[int, Dict[str, Any]]:
     """
     Runs ARGUS-Guided ALNS: warm-started from Backbone-2Opt KL constructor + 4th probabilistic
-    `kl_uncertainty_removal` destroy operator driven by Gaussian `(p_truck, p_drone, sigma_e)`.
+    `uncertainty_prune` (Uncertainty Prune) destroy operator driven by Gaussian `(p_truck, p_drone, sigma_e)`.
     """
     N = instance.num_nodes
     _, pt_v, pd_v = compute_kl_edge_posteriors(mu, log_sigma)
