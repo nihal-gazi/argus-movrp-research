@@ -828,7 +828,12 @@ def main():
 
     print(f"[+] Device: {device} | Dataset root: {root} | Smoke={args.smoke} | Epochs={epochs}")
     t_load0 = time.perf_counter()
-    feat_mean, feat_std = compute_pooled_feature_stats(root, ALL_TRAIN_SCALES, max_per_scale=max_tr)
+    if args.eval_only:
+        # Normalization statistics come from the checkpoint, so the training set is never read
+        ckpt = torch.load(best_ckpt, map_location="cpu", weights_only=False)
+        feat_mean, feat_std = ckpt["feat_mean"], ckpt["feat_std"]
+    else:
+        feat_mean, feat_std = compute_pooled_feature_stats(root, ALL_TRAIN_SCALES, max_per_scale=max_tr)
     val_data = load_multiscale_tensors(
         root, "val", ALL_TRAIN_SCALES, feat_mean, feat_std, keep_routing_metadata=False, max_per_scale=max_ev
     )
@@ -865,17 +870,11 @@ def main():
         if device.type == "cuda":
             torch.cuda.empty_cache()
     else:
-        ckpt = torch.load(best_ckpt, map_location="cpu", weights_only=False)
-        feat_mean = ckpt["feat_mean"]
-        feat_std = ckpt["feat_std"]
         history = list(ckpt.get("history", []))
         model_global = ARGUSPointCloudEncoder(
             in_dim=26, d_model=128, nhead=4, num_layers=4, dim_feedforward=512, latent_dim=8, dropout=0.1, attention_mode="global"
         ).to(device)
         model_global.load_state_dict(ckpt["model_state_dict"])
-        val_data = load_multiscale_tensors(
-            root, "val", ALL_TRAIN_SCALES, feat_mean, feat_std, keep_routing_metadata=False, max_per_scale=max_ev
-        )
 
     # Untrained Random Baseline Network (for Gain-over-Random comparison)
     torch.manual_seed(args.seed)
