@@ -1,0 +1,16 @@
+[N=50 test_unseen G=150] @200: plain=104.47 | static=104.56 | tau25=104.17 | tau50=103.86 | tau100=104.44  (577s)
+      static - plain: +0.08 min, win 49.3%, p=9.96e-01
+       tau25 - plain: -0.30 min, win 54.7%, p=3.38e-01
+       tau50 - plain: -0.62 min, win 62.7%, p=9.44e-03
+      tau100 - plain: -0.03 min, win 51.3%, p=9.86e-01
+[N=75 test_unseen G=100] @200: plain=138.19 | static=137.79 | tau25=137.21 | tau50=137.34 | tau100=137.89  (780s)
+      static - plain: -0.40 min, win 54.0%, p=4.23e-01
+       tau25 - plain: -0.98 min, win 55.0%, p=6.38e-02
+       tau50 - plain: -0.85 min, win 57.0%, p=1.13e-01
+      tau100 - plain: -0.30 min, win 57.0%, p=5.31e-01
+[N=100 test_unseen G=100] @200: plain=170.31 | static=171.62 | tau25=169.88 | tau50=170.31 | tau100=169.87  (1199s)
+      static - plain: +1.30 min, win 42.0%, p=1.72e-02
+       tau25 - plain: -0.43 min, win 51.0%, p=4.81e-01
+       tau50 - plain: -0.00 min, win 55.0%, p=7.70e-01
+      tau100 - plain: -0.44 min, win 58.0%, p=3.09e-01
+[+] Saved -> /home/elixpo/MOVRP/results/adaptive_guidance.json
