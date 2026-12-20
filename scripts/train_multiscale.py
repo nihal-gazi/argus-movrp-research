@@ -802,6 +802,7 @@ def main():
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--warm_iters", type=str, default="0,50,100,200")
     parser.add_argument("--smoke", action="store_true", help="Run tiny fast end-to-end smoke check (2 epochs)")
+    parser.add_argument("--tag", type=str, default="", help="Suffix for checkpoint and result files, e.g. hq -> argus_global_best_hq.pt; keeps the published checkpoint untouched")
     parser.add_argument("--fresh", action="store_true", help="Ignore existing latest checkpoint and train from scratch")
     parser.add_argument("--eval_only", action="store_true", help="Skip training and evaluate best saved checkpoint")
     args = parser.parse_args()
@@ -813,7 +814,7 @@ def main():
 
     ckpt_dir = os.path.join(EXP_DIR, "checkpoints")
     res_dir = os.path.join(EXP_DIR, "results")
-    suffix = "_smoke" if args.smoke else ""
+    suffix = ("_smoke" if args.smoke else "") + (f"_{args.tag}" if args.tag else "")
     best_ckpt = os.path.join(ckpt_dir, f"argus_global_best{suffix}.pt")
     latest_ckpt = os.path.join(ckpt_dir, f"argus_global_latest{suffix}.pt")
 
