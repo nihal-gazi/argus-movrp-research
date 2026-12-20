@@ -133,13 +133,14 @@ OOD $N=50$ & \ag, per-size & $(0.22, 4)$ & $+0.2541$ & 0.1425 & 0.9116 & 0.3393 
 
 \subsection{Controlled Comparison With Alternative Models}
 \label{subsec:ablation}
-To separate the effect of global attention from that of the KL objective, and to compare \ag\ with other model families, five models were trained for 25 epochs with the same data, random seeds, batch schedule, and optimizer. All 550 uniform and OOD test instances with $N \in \{32, 50\}$ were decoded with the same \bbt\ decoder and evaluated at iteration~0, so that the quality of the learned edge representation is measured before any search. The results are reported in Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation}, and four findings are drawn from them, the last from a follow-up run with 200 ALNS iterations (Table~\ref{tab:alns200_models}).
+To separate the effect of global attention from that of the KL objective, and to compare \ag\ with other model families, five models were trained for 25 epochs with the same data, random seeds, batch schedule, and optimizer. All 550 uniform and OOD test instances with $N \in \{32, 50\}$ were decoded with the same \bbt\ decoder and evaluated at iteration~0, so that the quality of the learned edge representation is measured before any search. The results are reported in Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation}, and five findings are drawn from them, the fourth from a follow-up run with 200 ALNS iterations (Table~\ref{tab:alns200_models}) and the fifth from five training seeds.
 
 \begin{enumerate}
     \item \emph{Comparison with \gat\ and \mlp.} The pointwise \mlp\ produced the longest one-shot routes, 98.72\,min (29.21\% gap) at uniform $N=32$ and 132.30\,min (27.96\%) at uniform $N=50$. \ag\ gave shorter routes than \mlp\ on 69.5--88.0\% of paired instances (by 2.63--5.62\,min, $p \le 4.76 \times 10^{-10}$). Message passing in \gat\ produced the highest truck PR-AUC of all models (0.3848 at uniform $N=32$ and 0.3392 at uniform $N=50$). Nevertheless, \ag\ gave shorter routes than \gat\ by 2.75\,min at uniform $N=32$ (67.5\% of instances, $p = 2.37 \times 10^{-8}$), 4.16\,min at uniform $N=50$ (73.3\%, $p = 5.17 \times 10^{-13}$), 1.58\,min at OOD $N=32$ (68.0\%, $p = 4.48 \times 10^{-5}$), and 1.86\,min at OOD $N=50$ (67.0\%, $p = 7.34 \times 10^{-6}$).
     \item \emph{Precision--recall versus route quality.} When the KL head was replaced with a cross-entropy head on the same Transformer (\bce), the truck PR-AUC also increased (0.3684 against 0.2569 at uniform $N=32$), yet \ag\ gave shorter routes on 65.5--80.0\% of instances (by 1.59--4.53\,min, $p \le 1.70 \times 10^{-5}$). Across a Transformer, a graph network, and an MLP, therefore, pointwise cross-entropy produced better edge-level scores but worse routes under greedy decoding. This discrepancy between edge-level metrics and route quality is referred to here as a calibration gap.
     \item \emph{Global versus sparse attention.} \asp\ ($r = 0.20$) and \ag\ were statistically indistinguishable on all four test sets (paired $p = 0.500$, 0.444, 0.950, and 0.929; win rates of 44.0--51.3\%). Global attention is thus not claimed to give better routes than sparse attention. It removes the radius parameter, however, and training was 14.0\% faster (890.81\,s against 1,035.79\,s) because the fused attention kernel could be used without an explicit mask.
     \item \emph{Persistence after ALNS.} When the one-shot schedule of each 25-epoch model was refined by 200 iterations of plain ALNS with identical random seeds, all four learned warm starts ended within 0.65\,min of each other (Table~\ref{tab:alns200_models}). No paired difference between \ag\ and \bce, \gat, or \mlp\ was significant on any test set ($p \ge 0.071$), whereas every learned warm start remained better than Scratch@200 ($p \le 0.024$). The advantage of the KL objective is therefore confined to the one-shot schedule, which matters when little or no search time is available.
+    \item \emph{Robustness to the training seed.} With seeds 42--46 (seed 42 being the run above), the mean makespan of \ag\ varied by 0.18--0.31\,min (s.d.), and \ag\ beat \bce, \gat, and \mlp\ in every seed on all four test sets. On per-instance makespans averaged over the seeds, it was shorter by 1.13--5.71\,min on 73.5--96.0\% of instances ($p \le 3.4 \times 10^{-8}$, significant after Holm correction), while \asp\ remained tied ($p \ge 0.071$).
 \end{enumerate}
 
 
@@ -152,38 +153,38 @@ To separate the effect of global attention from that of the KL objective, and to
 
 \begin{table*}[t]
 \centering
-\caption{Controlled 25-Epoch Comparison on $N \in \{32, 50\}$ With Identical \bbt\ Decoding. The Last Column Gives the Paired Wilcoxon Comparison With \ag\ (Mean Difference, Share of Instances on Which \ag\ Is Better, $p$-Value)}
+\caption{Controlled 25-Epoch Comparison on $N \in \{32, 50\}$ With Identical \bbt\ Decoding. Seed 42 Unless Noted; BB2@0, 5 Seeds Gives the Mean $\pm$ Standard Deviation Over Training Seeds 42--46. The Last Column Gives the Paired Wilcoxon Comparison With \ag\ for Seed 42 (Mean Difference, Share of Instances on Which \ag\ Is Better, $p$-Value)}
 \label{tab:ablation}
 \footnotesize
 \setlength{\tabcolsep}{3.6pt}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{ll rr ccc ccc r}
+\begin{tabular}{ll rr ccc ccc c r}
 \toprule
-\textbf{Test set} & \textbf{Model} & \textbf{Params} & \textbf{Train (s)} & \textbf{Truck AUROC} & \textbf{Truck PR} & \textbf{Drone AUROC} & \textbf{Drone PR} & \textbf{ARI} & \textbf{BB2@0 (min, gap)} & \textbf{\ag\ vs.\ model} \\
+\textbf{Test set} & \textbf{Model} & \textbf{Params} & \textbf{Train (s)} & \textbf{Truck AUROC} & \textbf{Truck PR} & \textbf{Drone AUROC} & \textbf{Drone PR} & \textbf{ARI} & \textbf{BB2@0 (min, gap)} & \textbf{BB2@0, 5 seeds} & \textbf{\ag\ vs.\ model} \\
 \midrule
-\multirow{5}{*}{Uniform $N=32$} & \textbf{\ag} & 831,120 & 890.81 & 0.9483 & 0.2569 & 0.9121 & 0.2797 & 0.3068 & $94.86$ ($+24.12\%$) & --- \\
- & \asp & 831,120 & 1,035.79 & 0.9514 & 0.2847 & 0.9145 & 0.2902 & 0.3382 & $94.73$ ($+23.98\%$) & $+0.13$ (44.0\%, $p=0.500$) \\
- & \bce & 813,955 & 593.18 & 0.9536 & 0.3684 & 0.9195 & 0.3718 & --- & $97.25$ ($+27.29\%$) & $\mathbf{-2.39}$ (65.5\%, $p=9.05{\times}10^{-7}$) \\
- & \gat & 1,000,323 & 671.42 & 0.9568 & 0.3848 & 0.9231 & 0.3838 & --- & $97.61$ ($+27.82\%$) & $\mathbf{-2.75}$ (67.5\%, $p=2.37{\times}10^{-8}$) \\
- & \mlp & 790,403 & 196.02 & 0.9354 & 0.3134 & 0.9086 & 0.3332 & --- & $98.72$ ($+29.21\%$) & $\mathbf{-3.85}$ (69.5\%, $p=6.44{\times}10^{-12}$) \\
+\multirow{5}{*}{Uniform $N=32$} & \textbf{\ag} & 831,120 & 890.81 & 0.9483 & 0.2569 & 0.9121 & 0.2797 & 0.3068 & $94.86$ ($+24.12\%$) & $94.81 \pm 0.24$ & --- \\
+ & \asp & 831,120 & 1,035.79 & 0.9514 & 0.2847 & 0.9145 & 0.2902 & 0.3382 & $94.73$ ($+23.98\%$) & $94.66 \pm 0.12$ & $+0.13$ (44.0\%, $p=0.500$) \\
+ & \bce & 813,955 & 593.18 & 0.9536 & 0.3684 & 0.9195 & 0.3718 & --- & $97.25$ ($+27.29\%$) & $97.24 \pm 0.11$ & $\mathbf{-2.39}$ (65.5\%, $p=9.05{\times}10^{-7}$) \\
+ & \gat & 1,000,323 & 671.42 & 0.9568 & 0.3848 & 0.9231 & 0.3838 & --- & $97.61$ ($+27.82\%$) & $97.48 \pm 0.10$ & $\mathbf{-2.75}$ (67.5\%, $p=2.37{\times}10^{-8}$) \\
+ & \mlp & 790,403 & 196.02 & 0.9354 & 0.3134 & 0.9086 & 0.3332 & --- & $98.72$ ($+29.21\%$) & $98.92 \pm 0.18$ & $\mathbf{-3.85}$ (69.5\%, $p=6.44{\times}10^{-12}$) \\
 \midrule
-\multirow{5}{*}{Uniform $N=50$} & \textbf{\ag} & 831,120 & 890.81 & 0.9526 & 0.2089 & 0.9350 & 0.2389 & 0.3037 & $\mathbf{126.67}$ ($+22.53\%$) & --- \\
- & \asp & 831,120 & 1,035.79 & 0.9526 & 0.2152 & 0.9364 & 0.2400 & 0.3148 & $127.01$ ($+22.84\%$) & $-0.34$ (51.3\%, $p=0.444$) \\
- & \bce & 813,955 & 593.18 & 0.9578 & 0.3158 & 0.9414 & 0.3226 & --- & $131.20$ ($+26.92\%$) & $\mathbf{-4.53}$ (76.0\%, $p=9.33{\times}10^{-13}$) \\
- & \gat & 1,000,323 & 671.42 & 0.9607 & 0.3392 & 0.9446 & 0.3379 & --- & $130.84$ ($+26.54\%$) & $\mathbf{-4.16}$ (73.3\%, $p=5.17{\times}10^{-13}$) \\
- & \mlp & 790,403 & 196.02 & 0.9371 & 0.2660 & 0.9361 & 0.3048 & --- & $132.30$ ($+27.96\%$) & $\mathbf{-5.62}$ (78.7\%, $p=7.10{\times}10^{-16}$) \\
+\multirow{5}{*}{Uniform $N=50$} & \textbf{\ag} & 831,120 & 890.81 & 0.9526 & 0.2089 & 0.9350 & 0.2389 & 0.3037 & $\mathbf{126.67}$ ($+22.53\%$) & $126.60 \pm 0.28$ & --- \\
+ & \asp & 831,120 & 1,035.79 & 0.9526 & 0.2152 & 0.9364 & 0.2400 & 0.3148 & $127.01$ ($+22.84\%$) & $127.01 \pm 0.19$ & $-0.34$ (51.3\%, $p=0.444$) \\
+ & \bce & 813,955 & 593.18 & 0.9578 & 0.3158 & 0.9414 & 0.3226 & --- & $131.20$ ($+26.92\%$) & $130.75 \pm 0.59$ & $\mathbf{-4.53}$ (76.0\%, $p=9.33{\times}10^{-13}$) \\
+ & \gat & 1,000,323 & 671.42 & 0.9607 & 0.3392 & 0.9446 & 0.3379 & --- & $130.84$ ($+26.54\%$) & $130.53 \pm 0.29$ & $\mathbf{-4.16}$ (73.3\%, $p=5.17{\times}10^{-13}$) \\
+ & \mlp & 790,403 & 196.02 & 0.9371 & 0.2660 & 0.9361 & 0.3048 & --- & $132.30$ ($+27.96\%$) & $132.31 \pm 0.30$ & $\mathbf{-5.62}$ (78.7\%, $p=7.10{\times}10^{-16}$) \\
 \midrule
-\multirow{5}{*}{OOD $N=32$} & \textbf{\ag} & 831,120 & 890.81 & 0.9365 & 0.2533 & 0.9056 & 0.2540 & 0.2070 & $\mathbf{63.94}$ ($+21.71\%$) & --- \\
- & \asp & 831,120 & 1,035.79 & 0.9316 & 0.2627 & 0.9086 & 0.2820 & 0.3097 & $63.98$ ($+21.73\%$) & $-0.04$ (49.0\%, $p=0.950$) \\
- & \bce & 813,955 & 593.18 & 0.9393 & 0.3469 & 0.9154 & 0.3388 & --- & $65.53$ ($+24.73\%$) & $\mathbf{-1.59}$ (69.0\%, $p=1.70{\times}10^{-5}$) \\
- & \gat & 1,000,323 & 671.42 & 0.9530 & 0.3963 & 0.9212 & 0.3572 & --- & $65.52$ ($+24.72\%$) & $\mathbf{-1.58}$ (68.0\%, $p=4.48{\times}10^{-5}$) \\
- & \mlp & 790,403 & 196.02 & 0.9236 & 0.2982 & 0.8966 & 0.2731 & --- & $66.57$ ($+26.85\%$) & $\mathbf{-2.63}$ (76.0\%, $p=4.76{\times}10^{-10}$) \\
+\multirow{5}{*}{OOD $N=32$} & \textbf{\ag} & 831,120 & 890.81 & 0.9365 & 0.2533 & 0.9056 & 0.2540 & 0.2070 & $\mathbf{63.94}$ ($+21.71\%$) & $63.92 \pm 0.18$ & --- \\
+ & \asp & 831,120 & 1,035.79 & 0.9316 & 0.2627 & 0.9086 & 0.2820 & 0.3097 & $63.98$ ($+21.73\%$) & $63.95 \pm 0.13$ & $-0.04$ (49.0\%, $p=0.950$) \\
+ & \bce & 813,955 & 593.18 & 0.9393 & 0.3469 & 0.9154 & 0.3388 & --- & $65.53$ ($+24.73\%$) & $65.37 \pm 0.22$ & $\mathbf{-1.59}$ (69.0\%, $p=1.70{\times}10^{-5}$) \\
+ & \gat & 1,000,323 & 671.42 & 0.9530 & 0.3963 & 0.9212 & 0.3572 & --- & $65.52$ ($+24.72\%$) & $65.06 \pm 0.43$ & $\mathbf{-1.58}$ (68.0\%, $p=4.48{\times}10^{-5}$) \\
+ & \mlp & 790,403 & 196.02 & 0.9236 & 0.2982 & 0.8966 & 0.2731 & --- & $66.57$ ($+26.85\%$) & $66.28 \pm 0.30$ & $\mathbf{-2.63}$ (76.0\%, $p=4.76{\times}10^{-10}$) \\
 \midrule
-\multirow{5}{*}{OOD $N=50$} & \textbf{\ag} & 831,120 & 890.81 & 0.9370 & 0.1953 & 0.9309 & 0.2084 & 0.2503 & $\mathbf{85.41}$ ($+19.48\%$) & --- \\
- & \asp & 831,120 & 1,035.79 & 0.9268 & 0.1873 & 0.9303 & 0.2180 & 0.2829 & $85.46$ ($+19.60\%$) & $-0.06$ (51.0\%, $p=0.929$) \\
- & \bce & 813,955 & 593.18 & 0.9422 & 0.2684 & 0.9384 & 0.2866 & --- & $88.24$ ($+23.54\%$) & $\mathbf{-2.84}$ (80.0\%, $p=6.76{\times}10^{-11}$) \\
- & \gat & 1,000,323 & 671.42 & 0.9527 & 0.3111 & 0.9413 & 0.2934 & --- & $87.27$ ($+22.17\%$) & $\mathbf{-1.86}$ (67.0\%, $p=7.34{\times}10^{-6}$) \\
- & \mlp & 790,403 & 196.02 & 0.9306 & 0.2442 & 0.9328 & 0.2555 & --- & $90.03$ ($+26.01\%$) & $\mathbf{-4.63}$ (88.0\%, $p=7.67{\times}10^{-16}$) \\
+\multirow{5}{*}{OOD $N=50$} & \textbf{\ag} & 831,120 & 890.81 & 0.9370 & 0.1953 & 0.9309 & 0.2084 & 0.2503 & $\mathbf{85.41}$ ($+19.48\%$) & $85.73 \pm 0.31$ & --- \\
+ & \asp & 831,120 & 1,035.79 & 0.9268 & 0.1873 & 0.9303 & 0.2180 & 0.2829 & $85.46$ ($+19.60\%$) & $85.69 \pm 0.30$ & $-0.06$ (51.0\%, $p=0.929$) \\
+ & \bce & 813,955 & 593.18 & 0.9422 & 0.2684 & 0.9384 & 0.2866 & --- & $88.24$ ($+23.54\%$) & $88.45 \pm 0.20$ & $\mathbf{-2.84}$ (80.0\%, $p=6.76{\times}10^{-11}$) \\
+ & \gat & 1,000,323 & 671.42 & 0.9527 & 0.3111 & 0.9413 & 0.2934 & --- & $87.27$ ($+22.17\%$) & $87.63 \pm 0.76$ & $\mathbf{-1.86}$ (67.0\%, $p=7.34{\times}10^{-6}$) \\
+ & \mlp & 790,403 & 196.02 & 0.9306 & 0.2442 & 0.9328 & 0.2555 & --- & $90.03$ ($+26.01\%$) & $89.57 \pm 0.35$ & $\mathbf{-4.63}$ (88.0\%, $p=7.67{\times}10^{-16}$) \\
 \bottomrule
 \end{tabular}%
 }
@@ -206,6 +207,7 @@ OOD 50 & 72.38 & 72.67 & 72.72 & 72.78 & 73.61 & 71.64 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
 
 \subsection{Routing Performance and Statistical Significance}
 \label{subsec:downstream_routing}
