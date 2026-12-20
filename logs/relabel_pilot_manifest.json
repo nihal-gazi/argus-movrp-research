@@ -1,0 +1,42 @@
+{
+  "source": "/home/elixpo/MOVRP/data/elsevier_v3",
+  "split": "train",
+  "iters": 500,
+  "restarts": 1,
+  "wall_min": 24.28657767220017,
+  "by_scale": [
+    {
+      "scale_n": 50,
+      "instances": 200,
+      "improved": 120,
+      "improved_pct": 60.0,
+      "old_mean_min": 104.01645950317383,
+      "new_mean_min": 102.93821166992187,
+      "mean_gain_min": 1.0782478332519532,
+      "max_gain_min": 9.989692687988281,
+      "mean_gain_pct": 1.013920730014537
+    },
+    {
+      "scale_n": 75,
+      "instances": 200,
+      "improved": 140,
+      "improved_pct": 70.0,
+      "old_mean_min": 139.43995979309082,
+      "new_mean_min": 137.04498092651366,
+      "mean_gain_min": 2.3949788665771483,
+      "max_gain_min": 15.713699340820312,
+      "mean_gain_pct": 1.695256850385473
+    },
+    {
+      "scale_n": 100,
+      "instances": 200,
+      "improved": 149,
+      "improved_pct": 74.5,
+      "old_mean_min": 171.46422576904297,
+      "new_mean_min": 167.9109326171875,
+      "mean_gain_min": 3.5532931518554687,
+      "max_gain_min": 16.729751586914062,
+      "mean_gain_pct": 2.0422434635281435
+    }
+  ]
+}
