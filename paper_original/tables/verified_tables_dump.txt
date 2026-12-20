@@ -1,0 +1,101 @@
+=== 1. TRAINING HISTORY MILESTONES ===
+Epochs=50, Sum ep_sec=16787.38s (279.79m)
+Ep  1: lr=0.00100 trL=1.9666 ce=0.4737 tight=3.0160 disp=0.1627 kl=48.58 | valL=2.0910 TrAU=0.9386 DrAU=0.9128 SigAU=0.9052 pF1=0.2856 pDM=0.0042 pARI=0.2679
+Ep 10: lr=0.00090 trL=1.7268 ce=0.4252 tight=2.6944 disp=0.0791 kl=47.87 | valL=1.9052 TrAU=0.9525 DrAU=0.9196 SigAU=0.9143 pF1=0.3323 pDM=0.0187 pARI=0.2751
+Ep 20: lr=0.00065 trL=1.6818 ce=0.4156 tight=2.6167 disp=0.0765 kl=49.52 | valL=1.8315 TrAU=0.9536 DrAU=0.9249 SigAU=0.9171 pF1=0.3273 pDM=0.0271 pARI=0.2876
+Ep 30: lr=0.00035 trL=1.6434 ce=0.4072 tight=2.5485 disp=0.0752 kl=49.33 | valL=1.7868 TrAU=0.9580 DrAU=0.9250 SigAU=0.9192 pF1=0.3316 pDM=0.0333 pARI=0.3144
+Ep 40: lr=0.00011 trL=1.6118 ce=0.4013 tight=2.4843 disp=0.0749 kl=50.40 | valL=1.7678 TrAU=0.9579 DrAU=0.9258 SigAU=0.9201 pF1=0.3390 pDM=0.0396 pARI=0.3172
+Ep 50: lr=0.00003 trL=1.5966 ce=0.3977 tight=2.4597 disp=0.0742 kl=50.51 | valL=1.7642 TrAU=0.9585 DrAU=0.9269 SigAU=0.9217 pF1=0.3463 pDM=0.0438 pARI=0.3214
+
+=== 2. LATENT SEPARATION & DBSCAN METRICS ACROSS ALL 8 SPLITS ===
+
+[test_unseen_by_scale]
+N=12 (M=132, G=150, gpu_ms=0.085):
+  Rand(eps=0.12,ms=3): TrAU=0.4500 DrAU=0.7061 SigAU=0.5343 TrPR=0.0441 DrPR=0.2385 kNN=0.5426 sigAU=0.5720 KLgap=1.52 ARI=+0.0150 NMI=0.0875 Pur=0.8638
+  ShDB(eps=0.3,ms=3): ARI=+0.3959 NMI=0.2698 Pur=0.6125 Rej=0.8864 TrF1=0.4876 DrF1=0.4822 SigF1=0.5298 DM=0.1833 Cnt=2.72 ms=54.42(+43.28%)
+  PsDB(eps=0.3,ms=3): TrAU=0.9578 DrAU=0.8864 SigAU=0.8838 TrPR=0.5549 DrPR=0.5038 kNN=0.8578 sigAU=0.8968 KLgap=13.50 ARI=+0.3959 NMI=0.2698 Pur=0.6125 Rej=0.8864 TrF1=0.4876 DrF1=0.4822 SigF1=0.5298 DM=0.1833 Cnt=2.72 ms=54.42(+43.28%)
+N=20 (M=380, G=150, gpu_ms=0.208):
+  Rand(eps=0.12,ms=3): TrAU=0.4253 DrAU=0.7201 SigAU=0.5291 TrPR=0.0211 DrPR=0.1483 kNN=0.5232 sigAU=0.5131 KLgap=1.89 ARI=-0.0081 NMI=0.0462 Pur=0.9179
+  ShDB(eps=0.3,ms=3): ARI=+0.3473 NMI=0.2061 Pur=0.6596 Rej=0.9018 TrF1=0.3772 DrF1=0.4097 SigF1=0.4463 DM=0.0167 Cnt=3.23 ms=74.55(+36.45%)
+  PsDB(eps=0.15,ms=3): TrAU=0.9550 DrAU=0.8964 SigAU=0.8905 TrPR=0.4000 DrPR=0.3785 kNN=0.8579 sigAU=0.8986 KLgap=10.69 ARI=+0.3567 NMI=0.2027 Pur=0.6525 Rej=0.9190 TrF1=0.3909 DrF1=0.3859 SigF1=0.4184 DM=0.0300 Cnt=3.58 ms=80.14(+47.19%)
+N=32 (M=992, G=200, gpu_ms=0.514):
+  Rand(eps=0.08,ms=3): TrAU=0.3856 DrAU=0.7313 SigAU=0.5011 TrPR=0.0108 DrPR=0.0976 kNN=0.5103 sigAU=0.4665 KLgap=2.17 ARI=-0.0012 NMI=0.0364 Pur=0.9525
+  ShDB(eps=0.3,ms=3): ARI=+0.3149 NMI=0.1789 Pur=0.7218 Rej=0.9093 TrF1=0.2940 DrF1=0.3754 SigF1=0.4088 DM=0.0000 Cnt=4.23 ms=99.75(+30.46%)
+  PsDB(eps=0.3,ms=6): TrAU=0.9518 DrAU=0.9153 SigAU=0.9081 TrPR=0.2888 DrPR=0.3022 kNN=0.8650 sigAU=0.9149 KLgap=11.67 ARI=+0.3314 NMI=0.1880 Pur=0.7083 Rej=0.9111 TrF1=0.2955 DrF1=0.3747 SigF1=0.4072 DM=0.0000 Cnt=2.21 ms=100.59(+31.72%)
+N=50 (M=2450, G=150, gpu_ms=1.321):
+  Rand(eps=0.08,ms=3): TrAU=0.3541 DrAU=0.7217 SigAU=0.4580 TrPR=0.0060 DrPR=0.0608 kNN=0.4867 sigAU=0.4364 KLgap=2.33 ARI=+0.0023 NMI=0.0262 Pur=0.9683
+  ShDB(eps=0.3,ms=3): ARI=+0.2781 NMI=0.1569 Pur=0.7783 Rej=0.9219 TrF1=0.2642 DrF1=0.3349 SigF1=0.3666 DM=0.0000 Cnt=10.15 ms=133.30(+28.94%)
+  PsDB(eps=0.22,ms=4): TrAU=0.9555 DrAU=0.9360 SigAU=0.9300 TrPR=0.2282 DrPR=0.2391 kNN=0.8843 sigAU=0.9364 KLgap=16.39 ARI=+0.3090 NMI=0.1770 Pur=0.7537 Rej=0.9248 TrF1=0.2703 DrF1=0.3370 SigF1=0.3667 DM=0.0000 Cnt=2.34 ms=133.22(+28.86%)
+N=75 (M=5550, G=100, gpu_ms=4.484):
+  Rand(eps=0.06,ms=3): TrAU=0.3277 DrAU=0.7061 SigAU=0.4097 TrPR=0.0039 DrPR=0.0366 kNN=0.4555 sigAU=0.4082 KLgap=2.40 ARI=-0.0015 NMI=0.0191 Pur=0.9816
+  ShDB(eps=0.3,ms=3): ARI=+0.2183 NMI=0.1181 Pur=0.8382 Rej=0.9342 TrF1=0.1896 DrF1=0.2947 SigF1=0.3334 DM=0.0000 Cnt=40.00 ms=173.26(+26.38%)
+  PsDB(eps=0.15,ms=4): TrAU=0.9604 DrAU=0.9514 SigAU=0.9466 TrPR=0.1684 DrPR=0.1891 kNN=0.8955 sigAU=0.9540 KLgap=22.55 ARI=+0.2923 NMI=0.1706 Pur=0.7851 Rej=0.9386 TrF1=0.2375 DrF1=0.3017 SigF1=0.3322 DM=0.0000 Cnt=2.44 ms=173.18(+26.31%)
+N=100 (M=9900, G=100, gpu_ms=12.128):
+  Rand(eps=0.06,ms=3): TrAU=0.3123 DrAU=0.6889 SigAU=0.3860 TrPR=0.0026 DrPR=0.0250 kNN=0.4339 sigAU=0.3949 KLgap=2.41 ARI=+0.0027 NMI=0.0161 Pur=0.9857
+  ShDB(eps=0.3,ms=3): ARI=+0.1540 NMI=0.0795 Pur=0.8887 Rej=0.9415 TrF1=0.1386 DrF1=0.2680 SigF1=0.3076 DM=0.0000 Cnt=112.22 ms=212.25(+25.53%)
+  PsDB(eps=0.15,ms=6): TrAU=0.9667 DrAU=0.9593 SigAU=0.9551 TrPR=0.1397 DrPR=0.1607 kNN=0.8943 sigAU=0.9630 KLgap=26.45 ARI=+0.2756 NMI=0.1671 Pur=0.8074 Rej=0.9449 TrF1=0.2211 DrF1=0.2800 SigF1=0.3076 DM=0.0000 Cnt=2.36 ms=212.13(+25.46%)
+
+[test_ood_clustered_by_scale]
+N=32 (M=992, G=100, gpu_ms=0.395):
+  Rand(eps=0.08,ms=3): TrAU=0.4480 DrAU=0.6964 SigAU=0.4868 TrPR=0.0126 DrPR=0.0887 kNN=0.5126 sigAU=0.4409 KLgap=1.68 ARI=-0.0087 NMI=0.0327 Pur=0.9497
+  ShDB(eps=0.3,ms=3): ARI=+0.1849 NMI=0.1142 Pur=0.8180 Rej=0.8889 TrF1=0.2685 DrF1=0.3472 SigF1=0.3825 DM=0.0000 Cnt=21.03 ms=65.75(+25.15%)
+  PsDB(eps=0.3,ms=6): TrAU=0.9365 DrAU=0.9091 SigAU=0.9015 TrPR=0.2501 DrPR=0.2724 kNN=0.8173 sigAU=0.9092 KLgap=10.85 ARI=+0.2796 NMI=0.1613 Pur=0.7493 Rej=0.8907 TrF1=0.2689 DrF1=0.3484 SigF1=0.3822 DM=0.0000 Cnt=3.09 ms=65.40(+24.46%)
+N=50 (M=2450, G=100, gpu_ms=1.436):
+  Rand(eps=0.08,ms=3): TrAU=0.4183 DrAU=0.6891 SigAU=0.4421 TrPR=0.0069 DrPR=0.0529 kNN=0.4777 sigAU=0.3939 KLgap=1.83 ARI=-0.0116 NMI=0.0183 Pur=0.9682
+  ShDB(eps=0.3,ms=3): ARI=+0.1336 NMI=0.0781 Pur=0.8775 Rej=0.9069 TrF1=0.2097 DrF1=0.2989 SigF1=0.3394 DM=0.0000 Cnt=59.43 ms=89.72(+25.56%)
+  PsDB(eps=0.22,ms=4): TrAU=0.9407 DrAU=0.9320 SigAU=0.9251 TrPR=0.1838 DrPR=0.2090 kNN=0.8376 sigAU=0.9323 KLgap=14.46 ARI=+0.2541 NMI=0.1425 Pur=0.7970 Rej=0.9116 TrF1=0.2322 DrF1=0.3038 SigF1=0.3393 DM=0.0000 Cnt=7.25 ms=89.35(+25.02%)
+
+=== 3. CONTROLLED 25-EPOCH 5-WAY ABLATION & EXTERNAL BASELINES ===
+ARGUS_Global_Matched (params=831120, train_sec=890.81):
+  test_unseen N=32: TrAU=0.9483 TrPR=0.2569 DrAU=0.9121 DrPR=0.2797 SigAU=0.9044 ARI=0.3068 KLgap=11.34 BB2_1shot=94.86 (+24.12%)
+  test_unseen N=50: TrAU=0.9526 TrPR=0.2089 DrAU=0.9350 DrPR=0.2389 SigAU=0.9289 ARI=0.3037 KLgap=15.73 BB2_1shot=126.67 (+22.53%)
+  test_ood_clustered N=32: TrAU=0.9365 TrPR=0.2533 DrAU=0.9056 DrPR=0.2540 SigAU=0.8986 ARI=0.2070 KLgap=9.65 BB2_1shot=63.94 (+21.71%)
+  test_ood_clustered N=50: TrAU=0.9370 TrPR=0.1953 DrAU=0.9309 DrPR=0.2084 SigAU=0.9247 ARI=0.2503 KLgap=12.30 BB2_1shot=85.41 (+19.48%)
+ARGUS_Sparse_CERN (params=831120, train_sec=1035.79):
+  test_unseen N=32: TrAU=0.9514 TrPR=0.2847 DrAU=0.9145 DrPR=0.2902 SigAU=0.9080 ARI=0.3382 KLgap=11.73 BB2_1shot=94.73 (+23.98%)
+  test_unseen N=50: TrAU=0.9526 TrPR=0.2152 DrAU=0.9364 DrPR=0.2400 SigAU=0.9309 ARI=0.3148 KLgap=16.14 BB2_1shot=127.01 (+22.84%)
+  test_ood_clustered N=32: TrAU=0.9316 TrPR=0.2627 DrAU=0.9086 DrPR=0.2820 SigAU=0.9033 ARI=0.3097 KLgap=9.20 BB2_1shot=63.98 (+21.73%)
+  test_ood_clustered N=50: TrAU=0.9268 TrPR=0.1873 DrAU=0.9303 DrPR=0.2180 SigAU=0.9238 ARI=0.2829 KLgap=11.99 BB2_1shot=85.46 (+19.60%)
+BCE_Transformer_Global (params=813955, train_sec=593.18):
+  test_unseen N=32: TrAU=0.9536 TrPR=0.3684 DrAU=0.9195 DrPR=0.3718 SigAU=0.9239 ARI=nan KLgap=nan BB2_1shot=97.25 (+27.29%)
+  test_unseen N=50: TrAU=0.9578 TrPR=0.3158 DrAU=0.9414 DrPR=0.3226 SigAU=0.9419 ARI=nan KLgap=nan BB2_1shot=131.20 (+26.92%)
+  test_ood_clustered N=32: TrAU=0.9393 TrPR=0.3469 DrAU=0.9154 DrPR=0.3388 SigAU=0.9194 ARI=nan KLgap=nan BB2_1shot=65.53 (+24.73%)
+  test_ood_clustered N=50: TrAU=0.9422 TrPR=0.2684 DrAU=0.9384 DrPR=0.2866 SigAU=0.9378 ARI=nan KLgap=nan BB2_1shot=88.24 (+23.54%)
+Edge_GAT_GNN (params=1000323, train_sec=671.42):
+  test_unseen N=32: TrAU=0.9568 TrPR=0.3848 DrAU=0.9231 DrPR=0.3838 SigAU=0.9274 ARI=nan KLgap=nan BB2_1shot=97.61 (+27.82%)
+  test_unseen N=50: TrAU=0.9607 TrPR=0.3392 DrAU=0.9446 DrPR=0.3379 SigAU=0.9451 ARI=nan KLgap=nan BB2_1shot=130.84 (+26.54%)
+  test_ood_clustered N=32: TrAU=0.9530 TrPR=0.3963 DrAU=0.9212 DrPR=0.3572 SigAU=0.9276 ARI=nan KLgap=nan BB2_1shot=65.52 (+24.72%)
+  test_ood_clustered N=50: TrAU=0.9527 TrPR=0.3111 DrAU=0.9413 DrPR=0.2934 SigAU=0.9443 ARI=nan KLgap=nan BB2_1shot=87.27 (+22.17%)
+Edge_MLP_NoAttn (params=790403, train_sec=196.02):
+  test_unseen N=32: TrAU=0.9354 TrPR=0.3134 DrAU=0.9086 DrPR=0.3332 SigAU=0.9076 ARI=nan KLgap=nan BB2_1shot=98.72 (+29.21%)
+  test_unseen N=50: TrAU=0.9371 TrPR=0.2660 DrAU=0.9361 DrPR=0.3048 SigAU=0.9333 ARI=nan KLgap=nan BB2_1shot=132.30 (+27.96%)
+  test_ood_clustered N=32: TrAU=0.9236 TrPR=0.2982 DrAU=0.8966 DrPR=0.2731 SigAU=0.8973 ARI=nan KLgap=nan BB2_1shot=66.57 (+26.85%)
+  test_ood_clustered N=50: TrAU=0.9306 TrPR=0.2442 DrAU=0.9328 DrPR=0.2555 SigAU=0.9304 ARI=nan KLgap=nan BB2_1shot=90.03 (+26.01%)
+
+=== 4. PAIRED WILCOXON (ARGUS_Global minus comparator) ===
+  test_unseen N=32 global_vs_sparse: diff=+0.13m [-0.49, +0.70] win=44.0% p=5.000e-01
+  test_unseen N=32 global_vs_bce: diff=-2.39m [-3.28, -1.49] win=65.5% p=9.053e-07
+  test_unseen N=32 global_vs_gat: diff=-2.75m [-3.61, -1.89] win=67.5% p=2.374e-08
+  test_unseen N=32 global_vs_mlp: diff=-3.85m [-4.84, -2.87] win=69.5% p=6.440e-12
+  test_unseen N=50 global_vs_sparse: diff=-0.34m [-1.12, +0.45] win=51.3% p=4.445e-01
+  test_unseen N=50 global_vs_bce: diff=-4.53m [-5.62, -3.47] win=76.0% p=9.331e-13
+  test_unseen N=50 global_vs_gat: diff=-4.16m [-5.14, -3.24] win=73.3% p=5.172e-13
+  test_unseen N=50 global_vs_mlp: diff=-5.62m [-6.75, -4.57] win=78.7% p=7.101e-16
+  test_ood_clustered N=32 global_vs_sparse: diff=-0.04m [-0.60, +0.52] win=49.0% p=9.499e-01
+  test_ood_clustered N=32 global_vs_bce: diff=-1.59m [-2.29, -0.89] win=69.0% p=1.698e-05
+  test_ood_clustered N=32 global_vs_gat: diff=-1.58m [-2.27, -0.87] win=68.0% p=4.479e-05
+  test_ood_clustered N=32 global_vs_mlp: diff=-2.63m [-3.35, -1.92] win=76.0% p=4.760e-10
+  test_ood_clustered N=50 global_vs_sparse: diff=-0.06m [-0.62, +0.53] win=51.0% p=9.288e-01
+  test_ood_clustered N=50 global_vs_bce: diff=-2.84m [-3.57, -2.07] win=80.0% p=6.758e-11
+  test_ood_clustered N=50 global_vs_gat: diff=-1.86m [-2.57, -1.15] win=67.0% p=7.340e-06
+  test_ood_clustered N=50 global_vs_mlp: diff=-4.63m [-5.38, -3.86] win=88.0% p=7.665e-16
+
+=== 5. MATCHED SINGLE-MACHINE INTERLEAVED LATENCY BENCHMARK ===
+  test_unseen N=12 (n_cal=32): Scr0=1.7ms BB2=9.9ms Scr200=261ms Plain200=266ms Guided200=274ms Scr300=388ms Ref500=649ms Speedup=2.44x
+  test_unseen N=20 (n_cal=32): Scr0=5.2ms BB2=14.5ms Scr200=635ms Plain200=684ms Guided200=695ms Scr300=931ms Ref500=1537ms Speedup=2.25x
+  test_unseen N=32 (n_cal=32): Scr0=14.5ms BB2=43.8ms Scr200=2087ms Plain200=2223ms Guided200=2424ms Scr300=3129ms Ref500=5277ms Speedup=2.37x
+  test_unseen N=50 (n_cal=32): Scr0=58.9ms BB2=180.9ms Scr200=11554ms Plain200=11787ms Guided200=12996ms Scr300=19155ms Ref500=33127ms Speedup=2.81x
+  test_unseen N=75 (n_cal=32): Scr0=206.8ms BB2=626.8ms Scr200=26853ms Plain200=35202ms Guided200=37910ms Scr300=40935ms Ref500=76301ms Speedup=2.17x
+  test_unseen N=100 (n_cal=32): Scr0=479.4ms BB2=1249.6ms Scr200=59299ms Plain200=61077ms Guided200=70455ms Scr300=94137ms Ref500=161363ms Speedup=2.64x
+  test_ood_clustered N=32 (n_cal=32): Scr0=51.1ms BB2=162.5ms Scr200=5911ms Plain200=6649ms Guided200=7465ms Scr300=8974ms Ref500=15235ms Speedup=2.29x
+  test_ood_clustered N=50 (n_cal=32): Scr0=124.0ms BB2=301.7ms Scr200=18493ms Plain200=16467ms Guided200=21409ms Scr300=27656ms Ref500=45168ms Speedup=2.74x

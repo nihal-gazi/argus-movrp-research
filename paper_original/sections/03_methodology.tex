@@ -1,0 +1,136 @@
+\section{Methodology}
+\label{sec:methodology}
+
+Figure~\ref{fig:architecture} illustrates the complete end-to-end architecture, coupling invariant edge point cloud construction, unmasked global Transformer encoding, asymmetric KL metric manifold learning, and feasibility-preserving warm-start route decoding. Each prerequisite and algorithmic stage is formalized below.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_architecture_pipeline.pdf}
+\caption{Overview of the proposed \texttt{ARGUS-Global + BB2-ALNS} architecture. Directed graph edges are mapped from 26-D spatial-kinematic features through a 4-layer Pre-LN global self-attention Transformer into a Gaussian latent space $\mathcal{N}(\boldsymbol{\mu}_e, \mathrm{diag}(\boldsymbol{\sigma}_e^2)) \in \mathbb{R}^8$ shaped by dual orthogonal truck/drone KL anchors and $k$-NN dispersion regularization, then decoded into 100\%-feasible schedules via \texttt{ARGUS-BB2} and refined under unified causal \texttt{TrueALNS}.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Unified Causal \texttt{MD-VRP} Prerequisites and Physics Model}
+\label{subsec:physics}
+We consider a static coordinated multi-drone vehicle routing problem defined over a directed graph $G = (V, E)$ with $N = |V|$ vertices spanning a $10\,\mathrm{km} \times 10\,\mathrm{km}$ urban service zone. Vertex $0$ denotes the origin depot sampled uniformly within $[1000, 4000]^2\,\mathrm{m}$, vertex $N-1$ denotes the terminal depot sampled uniformly within $[6000, 9000]^2\,\mathrm{m}$, and interior nodes $C = \{1, \dots, N-2\}$ represent customer deliveries. Each customer $i \in C$ carries parcel demand $q_i \sim \mathcal{U}(0.5, 2.5)\,\mathrm{kg}$ and autonomous delivery eligibility $a_i \sim \mathrm{Bernoulli}(0.80)$, enforced alongside the drone payload limit $Q_D = 2.5\,\mathrm{kg}$.
+
+A ground truck traverses an ordered backbone route $\pi = (v_0, v_1, \dots, v_K)$ with $v_0 = 0$ and $v_K = N-1$, obeying a road circuity multiplier $\kappa_{\text{road}} = 1.25$ over Euclidean leg length $d_{ij}$, average speed $v_T = 10.0\,\mathrm{m/s}$, payload capacity $Q_T = 500.0\,\mathrm{kg}$, and manual stop duration $t_{\text{serv}}^T = 60.0\,\mathrm{s}$:
+\begin{equation}
+\tau^T_{ij} = \frac{\kappa_{\text{road}}\, d_{ij}}{v_T}.
+\end{equation}
+Attached to the truck is a homogeneous fleet of $D = 3$ vertical take-off and landing (VTOL) drones sharing a single serialized launch-and-recovery deck. Each feasible drone sortie $(d, k, u, w)$ assigns drone $d \in \{0, 1, 2\}$ to launch from truck stop $u \in \pi$, service a single eligible customer $k \in C \setminus \pi$ directly via Euclidean flight at altitude $h_{\text{cr}} = 50.0\,\mathrm{m}$, and recover at a downstream truck stop $w \in \pi$ strictly succeeding $u$ in tour order ($u \prec_{\pi} w$). Deck contention enforces strict first-in--first-out (FIFO) temporal serialization: successive launches require $t_{\text{launch}} = 10.0\,\mathrm{s}$ setup separation, and successive recoveries require $t_{\text{rec}} = 15.0\,\mathrm{s}$. Each sortie completes ascent ($v_{\text{up}} = 5.0\,\mathrm{m/s}$) and descent ($v_{\text{dn}} = 3.0\,\mathrm{m/s}$) transitions alongside horizontal cruise at $v_{\text{cr}} = 15.0\,\mathrm{m/s}$ and drop-off service $t_{\text{serv}}^D = 30.0\,\mathrm{s}$, consuming aerodynamic parasitic, induced downwash, climb/descent, and waiting hover power computed from drone tare mass $m_{\text{empty}} = 5.0\,\mathrm{kg}$ plus carried payload $q_k$. If drone $d$ arrives at rendezvous $w$ prior to the truck, it hovers until docking availability, contributing hover power toward the strict battery ceiling $E_{\max} = 160.0\,\mathrm{Wh}$:
+\begin{multline}
+E_{\text{sortie}}(d, k, u, w) = E_{\text{flight}}(q_k, d_{uk}, d_{kw}) \\
++ P_{\text{hover}}(0) \cdot t_{\text{hover}}(d, w) \le E_{\max}.
+\label{eq:energy}
+\end{multline}
+Symmetrically, if the truck reaches $w$ before an assigned drone completes recovery, it waits on-site, advancing synchronized departure time $T^{\text{dep}}_w$. Let $T_{\text{arr}}(N-1)$ be the terminal synchronization time when both truck and all deployed drones dock at vertex $N-1$. The objective minimizes total operational makespan:
+\begin{equation}
+\min_{\pi, \mathcal{S}} \; C_{\max}(\pi, \mathcal{S}) = \frac{T_{\text{arr}}(N-1)}{60.0} \quad (\text{minutes}),
+\end{equation}
+subject to complete customer coverage, drone eligibility and payload constraints, strict deck FIFO non-overlap, and Eq.~\eqref{eq:energy}. Table~\ref{tab:physics_params} summarizes all physical configuration constants used consistently across data generation, validation, and testing.
+
+\begin{table}[t]
+\centering
+\caption{Physical parameters of the unified causal \texttt{MD-VRP} fleet simulator.}
+\label{tab:physics_params}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll lll}
+\toprule
+\textbf{Vehicle} & \textbf{Parameter} & \textbf{Value} & \textbf{Parameter} & \textbf{Value} \\
+\midrule
+Truck & Capacity $Q_T$ & $500.0\,\mathrm{kg}$ & Speed $v_T$ & $10.0\,\mathrm{m/s}$ \\
+      & Road circuity $\kappa_{\text{road}}$ & $1.25$ & Manual service & $60.0\,\mathrm{s}$ \\
+\midrule
+Drones & Fleet count $D$ & $3$ (FIFO deck) & Tare mass $m_{\text{empty}}$ & $5.0\,\mathrm{kg}$ \\
+       & Max payload $Q_D$ & $2.5\,\mathrm{kg}$ & Battery ceiling $E_{\max}$ & $160.0\,\mathrm{Wh}$ \\
+       & Cruise speed $v_{\text{cr}}$ & $15.0\,\mathrm{m/s}$ & Cruise altitude $h_{\text{cr}}$ & $50.0\,\mathrm{m}$ \\
+       & Climb / descent & $5.0 / 3.0\,\mathrm{m/s}$ & Aerial service & $30.0\,\mathrm{s}$ \\
+       & Launch / recovery & $10.0 / 15.0\,\mathrm{s}$ & Customer elig. prob. & $0.80$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{26-Dimensional Invariant Edge Point Cloud}
+Rather than encoding raw absolute node coordinates in isolation, we represent every instance as an ordered point cloud of all $M = N(N-1)$ directed edges $e = (u, v)$ with $u \neq v$. Each edge $e$ carries a scale- and translation-invariant 26-dimensional feature vector $\mathbf{x}_e \in \mathbb{R}^{26}$ structured into five verified geometric--kinematic descriptor blocks:
+\begin{enumerate}
+    \item \textbf{Origin Node Features (4-D):} Spatial coordinates, payload demand, and autonomous eligibility attributes evaluated at tail vertex $u$.
+    \item \textbf{Destination Node Features (4-D):} Analogous spatial, demand, and eligibility descriptors evaluated at head vertex $v$.
+    \item \textbf{Directed Pairwise Kinematics (5-D):} Pairwise metric distance, directional displacement, and transit timing descriptors across leg $(u, v)$.
+    \item \textbf{Depot Incidence Indicators (4-D):} Boundary indicator flags specifying origin depot ($0$) and terminal depot ($N-1$) incidence on vertices $u$ and $v$.
+    \item \textbf{Relational Geometry \& Eligibility (9-D):} Invariant neighborhood and endurance context comprising outgoing and incoming degree proximity ranks, minimum-normalized detour factors, origin-to-terminal depot flow projection, boundary clearances ($d_{0u}$ and $d_{v,N-1}$), destination aerial eligibility $a_v$, and local drone endurance feasibility ($\tau^D_{uv} \le 0.25$).
+\end{enumerate}
+Before neural processing, input tensors are standardized across all $M$ edges using pooled scalar mean $\boldsymbol{\mu}_{\text{tr}} \in \mathbb{R}^{26}$ and standard deviation $\boldsymbol{\sigma}_{\text{tr}} \in \mathbb{R}^{26}$ estimated strictly on the training set without touching validation or test instances. Supervised reference labels $y_e \in \{0, 1, 2\}$ denote incorrect background edges ($0$), truck backbone links ($1$), and active drone sortie legs ($2$). Notably, structural positivity shrinks inversely with node count ($O(N^{-1})$), leaving $>98\%$ of candidate edges in class $0$ at $N=100$.
+
+\subsection{Global Edge Transformer Encoder (\texttt{ARGUS-Global})}
+To resolve arbitrary multi-hop tour subtours and cross-quadrant sortie rendezvous pairings, \texttt{ARGUS-Global} replaces local spatial radius masking with unmasked $O(M^2)$ global scaled dot-product self-attention~\cite{vaswani2017attention}. Given normalized input cloud $\tilde{\mathbf{X}} \in \mathbb{R}^{B \times M \times 26}$, a linear projection embeds each directed edge to hidden dimension $d = 128$, followed by Layer Normalization and a stack of $L = 4$ Pre-LN Transformer encoder blocks with $h = 4$ attention heads ($d_k = 32$), GELU position-wise feed-forward network ($d_{\text{ff}} = 512$), and dropout $p = 0.1$:
+\begin{align}
+\mathbf{H}^{(0)} &= \mathrm{LN}\!\left(\tilde{\mathbf{X}}\mathbf{W}_{\text{in}} + \mathbf{b}_{\text{in}}\right), \\
+\mathbf{U}^{(\ell)} &= \mathbf{H}^{(\ell-1)} + \mathrm{MHA}_{\text{global}}\!\left(\mathrm{LN}(\mathbf{H}^{(\ell-1)})\right), \\
+\mathbf{H}^{(\ell)} &= \mathbf{U}^{(\ell)} + \mathrm{FFN}\!\left(\mathrm{LN}(\mathbf{U}^{(\ell)})\right), \quad \ell = 1,\dots,4.
+\end{align}
+Permutation equivariance across edge ordering is preserved by omitting positional encodings, ensuring arbitrary instance sizes $N \in [12, 100]$ share identical weights (831,120 parameters). A final Gaussian projection head outputs variational latent means $\boldsymbol{\mu}_e \in \mathbb{R}^8$ and bounded log-standard deviations:
+\begin{equation}
+\log \boldsymbol{\sigma}_e = -1.0 + 3.0 \tanh\!\left(\mathbf{W}_{\sigma}\mathbf{h}_e^{(4)} + \mathbf{b}_{\sigma}\right) \in [-4.0,\, 2.0].
+\end{equation}
+Thus every edge $e$ defines a diagonal multivariate Gaussian $q_e = \mathcal{N}(\boldsymbol{\mu}_e, \mathrm{diag}(\boldsymbol{\sigma}_e^2))$ inside $\mathbb{R}^8$.
+
+For controlled architectural and external baseline comparisons on identical 26-D directed edge point clouds, we evaluate four additional models under identical training schedules, class-weighted objectives, and \texttt{ARGUS-BB2} decoding: (i) \texttt{ARGUS-Sparse} (831,120 params), replicating localized radius masking of CERN \texttt{ARGUS}~\cite{gazi2026argus} by masking attention weights whenever edge midpoint separation exceeds $r = 0.20$ normalized units; (ii) \texttt{BCE-Transformer} (813,955 params), replacing the Gaussian KL manifold head and probabilistic loss with a 3-class linear classification head supervised via unweighted class-rebalanced cross-entropy on edge marginals; (iii) \texttt{Edge-GAT (GNN)} (1,000,323 params), a 4-layer dynamic edge-augmented \texttt{GATv2} message-passing network~\cite{brody2022gatv2} ($d = 128$, $h = 4$) aggregating $O(N^2)$ node-neighborhood context with coupled edge updates before 3-class cross-entropy classification; and (iv) \texttt{Edge-MLP} (790,403 params), a purely pointwise 4-block Pre-LN residual MLP ($d = 208$) with zero cross-edge or node message passing.
+
+\subsection{Asymmetric Probabilistic KL Divergence Objective}
+\label{subsec:loss}
+Rather than separating edges solely via hyperplanes in logit space, we shape $\mathbb{R}^8$ into a structured metric manifold anchored by two orthogonal class target distributions centered at $\mathbf{a}_T = [1,1,1,1,0,0,0,0]^\top$ (Truck backbone) and $\mathbf{a}_D = [0,0,0,0,1,1,1,1]^\top$ (Drone sorties) with tight target isotropic scale $\sigma_{\text{sol}} = 0.40$:
+\begin{equation}
+p_T = \mathcal{N}(\mathbf{a}_T, \sigma_{\text{sol}}^2 \mathbf{I}_8), \qquad p_D = \mathcal{N}(\mathbf{a}_D, \sigma_{\text{sol}}^2 \mathbf{I}_8).
+\end{equation}
+For each edge $e$, closed-form diagonal Gaussian KL divergence from $q_e$ to anchor $p_a$ ($a \in \{T, D\}$) evaluates to:
+\begin{equation}
+D_{\mathrm{KL}}(q_e \,\|\, p_a) = \frac{1}{2} \sum_{j=1}^{8} \left[ \frac{\sigma_{e,j}^2 + (\mu_{e,j} - a_j)^2}{\sigma_{\text{sol}}^2} - 1 + 2 \log\!\left(\frac{\sigma_{\text{sol}}}{\sigma_{e,j}}\right) \right].
+\end{equation}
+Negated scaled divergences construct three-class discrimination logits $z_e = [\theta_{\text{bg}},\, -D_{\mathrm{KL}}(q_e\|p_T)/\tau,\, -D_{\mathrm{KL}}(q_e\|p_D)/\tau]$ using temperature $\tau = 4.0$ and background threshold logit $\theta_{\text{bg}} = -3.0$, optimized jointly through five synergistic terms:
+\begin{enumerate}
+    \item \textbf{Class-Weighted Anchor Cross-Entropy ($\mathcal{L}_{\mathrm{CE}}$):} Standard cross-entropy over $z_e$ with inverse-rarity weights $\mathbf{w}_{\text{ce}} = [1.0,\, 15.0,\, 14.0]$ for $\{\text{Incorrect}, \text{Truck}, \text{Drone}\}$ to counter severe edge sparsity.
+    \item \textbf{Positive Manifold Tightening ($\mathcal{L}_{\text{tight}}$):} Mean forward KL divergence pulling positive edges ($y_e \in \{1, 2\}$) tightly toward their designated anchor distribution $\mathbf{a}_{y_e}$.
+    \item \textbf{Background Variance Regularizer ($\mathcal{L}_{\sigma,\text{noise}}$):} Soft squared hinge penalizing over-confident noise predictions ($\sigma_{e,j} < \sigma_{\text{noise}} = 1.40$ on $y_e = 0$ edges).
+    \item \textbf{$k$-NN Local Background Dispersion ($\mathcal{L}_{\text{disp}}$):} To prevent incorrect background edges from collapsing into spurious dense clumps that mislead density clusterers, background points within Euclidean radius $r_{\text{disp}} = 0.90$ of their $k = 6$ nearest neighbors receive soft repulsive quadratic pressure $\sum_{m \in \mathcal{N}_k(e)} \max(0, r_{\text{disp}} - \|\boldsymbol{\mu}_e - \boldsymbol{\mu}_m\|_2)^2$.
+    \item \textbf{Soft Latent Bounding Penalty ($\mathcal{L}_{\text{box}}$):} Weak $\ell_2$ restraint beyond $\|\boldsymbol{\mu}_e\|_\infty > 4.0$.
+\end{enumerate}
+The composite training loss combines these terms as:
+\begin{equation}
+\mathcal{L} = 2.0\,\mathcal{L}_{\mathrm{CE}} + 0.30\,\mathcal{L}_{\text{tight}} + 0.15\,\mathcal{L}_{\sigma,\text{noise}} + 0.45\,\mathcal{L}_{\text{disp}} + 0.05\,\mathcal{L}_{\text{box}}.
+\end{equation}
+Optimization uses \texttt{AdamW} ($\text{lr}=10^{-3}$, weight decay $10^{-4}$), gradient norm clipping at $2.0$, a 1-epoch linear warmup followed by cosine annealing down to $3\times 10^{-5}$ over $50$ epochs, mixed-scale shuffled minibatches across all training sizes ($\{12{:}64,\, 20{:}32,\, 32{:}32,\, 50{:}16,\, 75{:}8,\, 100{:}4\}$), and bfloat16 Transformer autocast paired with \texttt{FP32} KL loss computation. Checkpoint selection maximizes $0.55\,\mathrm{AUROC}_T + 0.45\,\mathrm{AUROC}_D - 0.03\,\mathcal{L}_{\text{val}}$ over strictly held-out validation graphs.
+
+\subsection{Decoding (\texttt{DBSCAN} vs.\ \texttt{ARGUS-BB2}) and Warm-Start \texttt{ALNS}}
+\label{subsec:decoding}
+To test whether metric clustering translates directly into physical routing schedules, we evaluate two deterministic decoding mechanisms followed by metaheuristic search:
+\begin{itemize}
+    \item \textbf{Density-Based \texttt{DBSCAN} Baseline (\texttt{ARGUS-DBSCAN}):} Embedded means $\boldsymbol{\mu}_e$ are partitioned via Euclidean KD-tree \texttt{DBSCAN}~\cite{ester1996dbscan}, matching detected clusters by truck/drone composition against anchor distances (\texttt{Shared} $\varepsilon=0.30, \text{min\_samples}=3$ or validation per-scale tuned $(\varepsilon_N, m_N)$) to prioritize surviving backbone and sortie candidates inside greedy construction.
+    \item \textbf{Backbone-2-Opt \& Launch-Ordered Greedy Sorties (\texttt{ARGUS-BB2}):} To avoid brittle density cutoffs on sparse large graphs, \texttt{ARGUS-BB2} computes continuous edge affinities $s_e^T = -D_{\mathrm{KL}}(q_e \| p_T)$ and $s_e^D = -D_{\mathrm{KL}}(q_e \| p_D)$ (Algorithm~\ref{alg:bb2}). A greedy feasible tour assembled over top $s_e^T$ scores is refined via classical symmetric 2-Opt while guarding connectivity, then eligible customers yielding positive makespan savings are greedily extracted into energy-verified aerial sorties prioritized by $s_e^D$ and simulated chronologically through \texttt{AirtightMultiDroneScheduler} in strict launch order (\texttt{extract\_launch\_ordered\_sorties}). Every decoded initial solution undergoes full physics verification, guaranteeing $100.0\%$ feasibility at iteration $0$.
+    \item \textbf{Warm-Started \texttt{TrueALNS} (\texttt{Plain} vs.\ \texttt{Guided}):} Initial \texttt{ARGUS-BB2} solutions warm-start \texttt{TrueALNSSolver} across $200$ iterations utilizing adaptive roulette-wheel weights (segment length $25$, reaction factor $0.15$, simulated annealing start temperature ratio $0.03$) across three destroy heuristics (\texttt{random}, \texttt{worst\_cost}, \texttt{shaw}) and two repairs (\texttt{greedy}, regret2) with sortie-preserving truck 2-Opt. Under \texttt{Plain} warm start, destroy weights operate directly over cost; under \texttt{Guided} (\texttt{kl\_uncertainty\_removal}), initial per-edge latent uncertainties $\sigma_e$ bias removal scores toward ambiguous assignments.
+\end{itemize}
+
+\begin{algorithm}[t]
+\caption{\texttt{ARGUS-BB2 + Warm-Start ALNS} Route Construction}
+\label{alg:bb2}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Edge cloud $\mathbf{X}\in\mathbb{R}^{M\times 26}$, encoder $f_\theta$, ALNS budget $B$
+\State Standardize $\tilde{\mathbf{X}} \leftarrow (\mathbf{X}-\boldsymbol{\mu}_{\mathrm{tr}})/\boldsymbol{\sigma}_{\mathrm{tr}}$; compute $(\boldsymbol{\mu}, \log\boldsymbol{\sigma}) \leftarrow f_\theta(\tilde{\mathbf{X}})$
+\State Evaluate KL affinities $s_e^T = -D_{\mathrm{KL}}(q_e\|p_T)$ and $s_e^D = -D_{\mathrm{KL}}(q_e\|p_D)$
+\State Build greedy truck tour $\pi_0$ ($0 \to N-1$) scoring edges by $s_{uv}^T$
+\State Refine $\pi \leftarrow \mathrm{Truck2Opt}(\pi_0)$ reducing circuity road duration
+\State Candidate sorties $\mathcal{C} \leftarrow \emptyset$ over eligible $k \in \pi \setminus \{0,N-1\}$, $q_k \le Q_D$
+\For{each candidate removal $k$ and launch--recovery pair $(u,w)$}
+    \State Compute time savings $\Delta C$ and energy $E(k,u,w)$ via Eq.~\eqref{eq:energy}
+    \If{$\Delta C > 0$ \textbf{and} $E \le E_{\max}$} append $(k,u,w,\Delta C,s_{uk}^D)$ to $\mathcal{C}$ \EndIf
+\EndFor
+\State Greedily accept non-conflicting sorties in $\mathcal{C}$; update truck tour $\pi$
+\State Order sorties by launch time via \texttt{AirtightMultiDroneScheduler}
+\If{$B > 0$} Refine via $B$ iterations of \texttt{TrueALNSSolver} \EndIf
+\State \Return Verified feasible schedule $(\pi^*, \mathcal{S}^*)$ and makespan $C_{\max}$
+\end{algorithmic}
+\end{algorithm}

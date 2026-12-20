@@ -1,0 +1,12 @@
+{
+  "g_idx": 0,
+  "projection": "canonical_anchor_subspace",
+  "tr_auroc": 0.9417908267601519,
+  "dr_auroc": 0.9124708338450203,
+  "knn_auroc": 0.8447651836158192,
+  "num_sorties": 14,
+  "truck_2opt_min": 117.99346923828125,
+  "bb2_init_min": 88.41125477020432,
+  "plain200_min": 77.47143987428235,
+  "gt_alns_min": 73.22587585449219
+}

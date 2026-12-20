@@ -1,0 +1,55 @@
+\documentclass[5p,twocolumn,times,number]{elsarticle}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\journal{Engineering Applications of Artificial Intelligence}
+\raggedbottom
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Global Edge Attention and Probabilistic Clustering for Multi-Drone Truck Routing}
+
+\author[iem]{Research Team\corref{cor1}}
+\ead{corresponding.author@iem.edu.in}
+\cortext[cor1]{Corresponding author.}
+\affiliation[iem]{organization={Department of Computer Science and Engineering, Institute of Engineering and Management},
+            city={Kolkata},
+            state={West Bengal},
+            country={India}}
+
+\begin{abstract}
+Coordinated truck and multi-drone parcel delivery posed acute combinatorial synchronization challenges, as exact optimization suffered severe runtime blowup while cold-start metaheuristics demanded heavy iterative search budgets on large service networks. Furthermore, prevailing node-centric neural routing models struggled to represent asymmetric road-to-air aerodynamics directly, whereas pointwise binary edge classifiers failed to coordinate coupled backbone and aerial sortie assignments. To overcome these limitations, this study formulated multi-drone vehicle routing instances (\texttt{MD-VRP}) as invariant directed edge point clouds processed by an unmasked global self-attention Transformer encoder trained via asymmetric Kullback--Leibler divergence and local neighborhood background dispersion. Projecting candidate edges into a structured Gaussian latent manifold with dual orthogonal truck and drone anchors cleanly separated viable routing structure from overwhelming combinatorial noise across diverse network scales while eliminating brittle spatial cutoff tuning and accelerating training via Flash scaled dot-product attention. Paired with a fast backbone-refinement constructor delivering physically verified warm starts prior to adaptive large neighborhood search, the framework demonstrated marked discriminative lift over untrained networks, statistically significant one-shot routing gains over external graph attention, pointwise multilayer perceptron, and architecture-matched binary cross-entropy baselines across both uniform and out-of-distribution clustered topologies, and deep metaheuristic solution quality at substantially reduced matched wall-clock latency, while diagnosing inherent limits of fixed density clustering and static uncertainty-guided destruction on dense graphs.
+\end{abstract}
+
+\begin{keyword}
+Multi-drone truck routing \sep Global edge attention \sep Edge point cloud \sep Kullback--Leibler clustering \sep Adaptive large neighborhood search \sep Combinatorial optimization
+\end{keyword}
+
+\end{frontmatter}
+
+\input{sections/01_introduction}
+\input{sections/02_literature_review}
+\input{sections/03_methodology}
+\input{sections/04_results_discussion}
+\input{sections/05_conclusion}
+
+\section*{Data and Code Availability}
+All dataset generation utilities, causal fleet physics evaluators, multi-scale \texttt{ARGUS-Global} training and ablation scripts, and figure/table reproduction scripts are organized in the accompanying repository and script directory (\texttt{paper/scripts/}).
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}
