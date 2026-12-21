@@ -228,6 +228,7 @@ it is 1.77 min worse than **Plain**, because the uncertainties from iteration 0 
 │   ├── relabel_dataset.py            # Re-solve training labels with a larger ALNS budget
 │   ├── eval_adaptive_guidance.py     # Plain vs static vs adaptive uncertainty-guided ALNS
 │   ├── compare_alns10.py             # ALNS@10 warm-start vs Scratch@{10..40} across all 8 test regimes
+│   ├── alns_budget_sweep.py          # Budget sweep (@0, @10, @25, @50) on Uniform N={32, 50}
 │   └── build_colab_dataset_notebook.py    # Regenerates notebooks/colab_dataset_generator.ipynb
 ├── checkpoints/                      # Pretrained weights (state dicts, ~20 MB in total; see checkpoints/README.md)
 │   ├── argus_global_best.pt          # 50-epoch flagship model
@@ -237,6 +238,7 @@ it is 1.77 min worse than **Plain**, because the uncertainties from iteration 0 
 │   ├── ablations_and_significance.json
 │   ├── matched_runtime_benchmark.json
 │   ├── alns10_comparison.json
+│   ├── alns_budget_sweep.json
 │   └── argus_global_results.png
 ├── notebooks/
 │   └── colab_dataset_generator.ipynb # Colab benchmark generator (generated from src/; do not edit)
@@ -367,6 +369,7 @@ These scripts write new files under `results/` and never overwrite the published
 | `scripts/relabel_dataset.py --scales 50,75,100 --iters 500 --restarts 3` | Do better training labels help? Re-solves the stored training instances (best of 3 × 500 iterations, never worse than the stored label), checks every schedule with the simulator, and writes a full dataset copy. | `data/mdvrp_v3_hq/` + `relabel_manifest.json` |
 | `scripts/eval_adaptive_guidance.py --scales 50,75,100 --taus 25,50,100` | Can guided ALNS stop losing to plain ALNS at N = 100? The encoder-prior weight decays as exp(−it/τ), moving toward current-solution removal costs. | `results/adaptive_guidance.json` |
 | `scripts/compare_alns10.py --workers 6` | Where does a short 10-iteration ALNS polish (`ALNS@10`) sit relative to cold-start `Scratch`? Compares flagship 50-epoch ARGUS-Global (Plain & Guided) and matched 25-epoch baselines (`ARGUS-Global`, `BCE-Transformer`, `Edge-GAT`, `Edge-MLP`) at `@0` and `@10` against independent `Scratch@{10,15,20,25,30,40}` runs across all 8 test regimes (`1,050` graphs; `--smoke` runs 4 graphs/scale), followed by single-core, GC-isolated interleaved latency calibration across 32 paired graphs/regime (`--lat_cal_n 32`; `--recalibrate_only` refreshes timings in place). Reports interpolated equivalent Scratch iteration `k`, paired Wilcoxon p-values, and spike-free mean/median/IQM end-to-end latencies. | `results/alns10_comparison.json`, `logs/alns10_comparison.log`, `logs/alns10_latency_calibration.log` |
+| `scripts/alns_budget_sweep.py --workers 6` | How quickly does the KL warm-start lead fade over ALNS budgets `0, 10, 25, 50`? Evaluates flagship 50-epoch ARGUS-Global, matched 25-epoch models (`ARGUS-Global`, `BCE-Transformer`, `Edge-GAT`, `Edge-MLP`), `Scratch_Short50`, and `Distance_BB2_Sim` (a non-neural baseline scoring edges solely by geometric distance decay `exp(-2 * d_uv)` inside the same 3-threshold BB2 decoder) on Uniform `N = {32, 50}` (`350` graphs). Saves per-instance `per_graph` makespan lists, paired Wilcoxon + bootstrap CIs at each budget, and single-core interleaved latencies. | `results/alns_budget_sweep.json`, `logs/alns_budget_sweep.log` |
 
 Re-running the encoder during search is *not* an option for guidance: the edge features depend only on the
 instance, so the encoder output would not change. Adaptive guidance (`guidance_tau` in
