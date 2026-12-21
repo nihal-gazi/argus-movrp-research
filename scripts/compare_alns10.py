@@ -188,6 +188,179 @@ def _infer_model(kind: str, ckpt_path: str, features: torch.Tensor, scale_n: int
     return np.concatenate(outs_a, 0), None, inf_ms
 
 
+def _lat_summary(arr: List[float]) -> Dict[str, float]:
+    a = np.asarray(arr, dtype=np.float64)
+    if len(a) >= 5:
+        lo, hi = np.percentile(a, [10.0, 90.0])
+        trimmed = a[(a >= lo) & (a <= hi)]
+        iqm = float(trimmed.mean()) if len(trimmed) > 0 else float(a.mean())
+    else:
+        iqm = float(a.mean())
+    return {
+        "mean": float(a.mean()),
+        "median": float(np.median(a)),
+        "iqm": iqm,
+        "std": float(a.std(ddof=1)) if len(a) > 1 else 0.0,
+    }
+
+
+def _run_interleaved_latency_cal(
+    ent50: Dict[str, Any],
+    ent25: Dict[str, Any],
+    model_specs: List[Tuple[str, str, str, bool, bool]],
+    scratch_budgets: List[int],
+    warm_iter: int,
+    seed: int,
+    cal_n: int,
+    device: torch.device,
+) -> Dict[str, Any]:
+    """
+    Single-process, GC-isolated, interleaved latency calibration across matched graphs.
+
+    Eliminates ProcessPoolExecutor worker contention and wave-to-wave OS scheduling
+    spikes by timing all Scratch budgets and warm-started models back-to-back per graph
+    on one core (preceded by a discarded warmup graph and alternating comparator order).
+    """
+    G = int(ent50["num_graphs"])
+    n_use = min(int(cal_n), G)
+    warm_idx = min(n_use, G - 1) if G > 1 else 0
+    feat_slice = max(n_use, warm_idx + 1)
+    eu, ev = ent50["edge_u"], ent50["edge_v"]
+
+    # Cache GPU predictions & clean warmed CUDA inference latency once per regime
+    model_preds: Dict[str, Tuple[str, np.ndarray, Any, float, bool]] = {}
+    for mname, kind, ckpt_path, guided, use_50 in model_specs:
+        ent = ent50 if use_50 else ent25
+        arr_a, arr_b, inf_ms = _infer_model(kind, ckpt_path, ent["features"][:feat_slice], int(ent["node_f"].shape[1]), device)
+        model_preds[mname] = ("kl" if kind == "kl" else "logits", arr_a, arr_b, float(inf_ms), guided)
+
+    scr_lat: Dict[int, List[float]] = {int(kb): [] for kb in scratch_budgets}
+    scr0_lat: List[float] = []
+    mod_lat0: Dict[str, List[float]] = {m[0]: [] for m in model_specs}
+    mod_lat10: Dict[str, List[float]] = {m[0]: [] for m in model_specs}
+
+    order = [-1] + list(range(n_use))  # -1 is a discarded JIT/cache warmup pass
+    sched = AirtightMultiDroneScheduler(num_drones=3)
+
+    for step_idx, g_raw in enumerate(order):
+        is_warmup = g_raw < 0
+        g = warm_idx if is_warmup else g_raw
+        inst = reconstruct_instance(ent50["node_f"][g], ent50["pair_f"][g], g, name_prefix="latcal")
+
+        def _time_scratch() -> Tuple[List[float], Dict[int, float]]:
+            s0_vals: List[float] = []
+            sb_vals: Dict[int, float] = {}
+            for kb in scratch_budgets:
+                solver = TrueALNSSolver(num_drones=3, iterations=int(kb))
+                sn, _ = solver.solve_trajectory(inst, checkpoint_iterations=[0, int(kb)], seed=int(seed + g))
+                s0_vals.append(float(sn[0]["total_latency_ms"]))
+                sb_vals[int(kb)] = float(sn[int(kb)]["total_latency_ms"])
+            return s0_vals, sb_vals
+
+        def _time_models() -> Dict[str, Tuple[float, float]]:
+            out_m: Dict[str, Tuple[float, float]] = {}
+            for mname, kind, _ckpt, guided, _use50 in model_specs:
+                wmode, arr_a, arr_b, inf_ms, is_g = model_preds[mname]
+                t0 = time.perf_counter()
+                if wmode == "kl":
+                    init_sol = decode_kl_guided(inst, eu, ev, arr_a[g], arr_b[g], sched, apply_2opt=True)
+                else:
+                    lg = arr_a[g].astype(np.float64)
+                    lg = lg - lg.max(axis=-1, keepdims=True)
+                    pr = np.exp(lg)
+                    pr /= pr.sum(axis=-1, keepdims=True)
+                    init_sol = _decode_scores_bb2(inst, eu, ev, pr[:, 1], pr[:, 2], sched, mname)
+                ov_ms = (time.perf_counter() - t0) * 1000.0
+                cps = (0, int(warm_iter))
+                if is_g:
+                    sn = run_argus_guided_alns(
+                        inst, init_sol, eu, ev, arr_a[g], arr_b[g],
+                        checkpoint_iterations=cps, seed=int(seed + g), init_overhead_ms=ov_ms,
+                    )
+                else:
+                    sn = run_warmstart_alns_trajectory(
+                        inst, init_sol, checkpoint_iterations=cps, seed=int(seed + g), init_overhead_ms=ov_ms,
+                    )
+                out_m[mname] = (float(sn[0]["total_latency_ms"]) + inf_ms, float(sn[int(warm_iter)]["total_latency_ms"]) + inf_ms)
+            return out_m
+
+        gc.collect()
+        gc.disable()
+        try:
+            if step_idx % 2 == 0:
+                s0_vals, sb_vals = _time_scratch()
+                m_vals = _time_models()
+            else:
+                m_vals = _time_models()
+                s0_vals, sb_vals = _time_scratch()
+        finally:
+            gc.enable()
+
+        if not is_warmup:
+            scr0_lat.append(float(np.mean(s0_vals)))
+            for kb, v in sb_vals.items():
+                scr_lat[kb].append(v)
+            for mname, (l0, l10) in m_vals.items():
+                mod_lat0[mname].append(l0)
+                mod_lat10[mname].append(l10)
+
+    return {
+        "n_cal": int(n_use),
+        "scratch_0": _lat_summary(scr0_lat),
+        "scratch": {str(kb): _lat_summary(scr_lat[kb]) for kb in scratch_budgets},
+        "models": {
+            mname: {
+                "inf_ms": model_preds[mname][3],
+                "lat_0": _lat_summary(mod_lat0[mname]),
+                "lat_end": _lat_summary(mod_lat10[mname]),
+            }
+            for mname, *_ in model_specs
+        },
+    }
+
+
+def _apply_lat_cal(
+    reg_entry: Dict[str, Any], cal: Dict[str, Any], scratch_budgets: List[int], warm_iter: int
+) -> None:
+    """Overwrites latency fields with spike-free single-core interleaved calibration stats."""
+    n_cal = int(cal["n_cal"])
+    if "0" in reg_entry["scratch"]:
+        s0 = cal["scratch_0"]
+        reg_entry["scratch"]["0"]["lat_ms"] = s0["mean"]
+        reg_entry["scratch"]["0"]["lat_stats"] = s0
+        reg_entry["scratch"]["0"]["lat_cal_n"] = n_cal
+    for kb in scratch_budgets:
+        key = str(kb)
+        if key in reg_entry["scratch"] and key in cal["scratch"]:
+            st = cal["scratch"][key]
+            reg_entry["scratch"][key]["lat_ms"] = st["mean"]
+            reg_entry["scratch"][key]["lat_stats"] = st
+            reg_entry["scratch"][key]["lat_cal_n"] = n_cal
+            print(
+                f"  [Cal Scratch@{kb:<2}] mean={st['mean']:6.1f}ms | med={st['median']:6.1f}ms | iqm={st['iqm']:6.1f}ms (std={st['std']:5.1f}ms)",
+                flush=True,
+            )
+    for mname, mcal in cal["models"].items():
+        if mname not in reg_entry["models"]:
+            continue
+        ent = reg_entry["models"][mname]
+        ent["inf_ms_per_graph"] = float(mcal["inf_ms"])
+        ent["lat_0_ms"] = float(mcal["lat_0"]["mean"])
+        ent["lat_0_stats"] = mcal["lat_0"]
+        ent["lat_end_ms"] = float(mcal["lat_end"]["mean"])
+        ent["lat_end_stats"] = mcal["lat_end"]
+        ent["lat_cal_n"] = n_cal
+        print(
+            f"  [Cal {mname:<24}] @0={ent['lat_0_ms']:6.1f}ms -> @{warm_iter}={ent['lat_end_ms']:6.1f}ms "
+            f"(med={mcal['lat_end']['median']:6.1f}ms, iqm={mcal['lat_end']['iqm']:6.1f}ms, gpu={mcal['inf_ms']:4.2f}ms)",
+            flush=True,
+        )
+    s20 = reg_entry["scratch"].get("20", {}).get("lat_ms", float("nan"))
+    a50 = reg_entry["models"].get("ARGUS_Global_50ep", {}).get("lat_end_ms", float("nan"))
+    if np.isfinite(s20) and np.isfinite(a50) and a50 > 0:
+        print(f"  -> Calibrated latency: ARGUS50@10={a50:.1f}ms vs Scratch@20={s20:.1f}ms ({s20/a50:.2f}x)", flush=True)
+
+
 def _pack(res: List[Dict[str, Any]], alns_ref: np.ndarray, wall_sec: float, inf_ms: float = 0.0) -> Dict[str, Any]:
     ms0 = np.asarray([r["ms_0"] for r in res], dtype=np.float64)
     lt0 = np.asarray([r["lt_0"] for r in res], dtype=np.float64)
@@ -228,6 +401,8 @@ def main() -> None:
     ap.add_argument("--warm_iter", type=int, default=10)
     ap.add_argument("--scratch_budgets", type=str, default="10,15,20,25,30,40")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--lat_cal_n", type=int, default=32, help="Paired graphs/regime for single-core interleaved latency calibration (0 disables)")
+    ap.add_argument("--recalibrate_only", action="store_true", help="Keep quality stats from --out JSON and recalibrate latencies only")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--smoke", action="store_true", help="Fast verification on 4 graphs/scale")
     ap.add_argument("--out", type=str, default="")
@@ -242,6 +417,7 @@ def main() -> None:
     )
     scratch_budgets = [int(x) for x in args.scratch_budgets.split(",") if x.strip()]
     max_ev = 4 if args.smoke else None
+    lat_cal_n = min(4, args.lat_cal_n) if args.smoke else int(args.lat_cal_n)
 
     ckpt_flag = torch.load(args.ckpt, map_location="cpu", weights_only=False)
     fmean_50, fstd_50 = ckpt_flag["feat_mean"], ckpt_flag["feat_std"]
@@ -249,13 +425,7 @@ def main() -> None:
     fmean_25, fstd_25 = compute_pooled_feature_stats(root, (32, 50), max_per_scale=8 if args.smoke else None)
     gc.collect()
 
-    payload: Dict[str, Any] = {
-        "config": {**vars(args), "resolved_root": root, "scratch_budgets": scratch_budgets},
-        "regimes": {},
-    }
-
     regimes = [("test_unseen", sc) for sc in ALL_TRAIN_SCALES] + [("test_ood_clustered", sc) for sc in ALL_OOD_SCALES]
-
     model_specs = [
         ("ARGUS_Global_50ep", "kl", args.ckpt, False, True),
         ("ARGUS_Global_50ep_Guided", "kl", args.ckpt, True, True),
@@ -264,6 +434,39 @@ def main() -> None:
         ("Edge_GAT_25ep", "gat", os.path.join(ckpt_dir, "ablation_edge_gat_gnn.pt"), False, False),
         ("Edge_MLP_25ep", "mlp", os.path.join(ckpt_dir, "ablation_edge_mlp_noattn.pt"), False, False),
     ]
+
+    if args.recalibrate_only:
+        with open(out_path, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+        payload["latency_calibration_protocol"] = {
+            "mode": "single_core_gc_disabled_interleaved_per_graph",
+            "cal_n_per_regime": int(lat_cal_n),
+            "warm_iter": int(args.warm_iter),
+        }
+        for split_name, sc in regimes:
+            reg_key = f"{split_name}_{sc}"
+            reg_entry = payload["regimes"][reg_key]
+            print(f"\n================ Recalibrating {reg_key} (n_cal={lat_cal_n}, single-core interleaved) ================", flush=True)
+            sp_50 = load_multiscale_tensors(root, split_name, (sc,), fmean_50, fstd_50, keep_routing_metadata=True, max_per_scale=max(lat_cal_n + 1, 2))
+            sp_25 = load_multiscale_tensors(root, split_name, (sc,), fmean_25, fstd_25, keep_routing_metadata=True, max_per_scale=max(lat_cal_n + 1, 2))
+            cal = _run_interleaved_latency_cal(
+                sp_50[sc], sp_25[sc], model_specs, scratch_budgets, args.warm_iter, args.seed, lat_cal_n, device
+            )
+            _apply_lat_cal(reg_entry, cal, scratch_budgets, args.warm_iter)
+            _atomic_save(out_path, payload)
+            del sp_50, sp_25
+            gc.collect()
+        print(f"\n[+] Updated spike-free interleaved latencies in {(time.perf_counter()-t_start)/60:.1f} min -> {out_path}", flush=True)
+        return
+
+    payload: Dict[str, Any] = {
+        "config": {**vars(args), "resolved_root": root, "scratch_budgets": scratch_budgets},
+        "latency_calibration_protocol": (
+            {"mode": "single_core_gc_disabled_interleaved_per_graph", "cal_n_per_regime": int(lat_cal_n)}
+            if lat_cal_n > 0 else {"mode": "sequential_pool"}
+        ),
+        "regimes": {},
+    }
 
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for split_name, sc in regimes:
@@ -345,6 +548,12 @@ def main() -> None:
                 reg_entry["paired"][f"ARGUS50_{args.warm_iter}_vs_{comp}"] = _paired_stats(a50_arr, c_arr)
 
             reg_entry["paired"]["ARGUS50Guided_vs_Plain"] = _paired_stats(a50_g_arr, a50_arr)
+
+            if lat_cal_n > 0:
+                cal = _run_interleaved_latency_cal(
+                    ent50, ent25, model_specs, scratch_budgets, args.warm_iter, args.seed, lat_cal_n, device
+                )
+                _apply_lat_cal(reg_entry, cal, scratch_budgets, args.warm_iter)
 
             lat_a10 = reg_entry["models"]["ARGUS_Global_50ep"]["lat_end_ms"]
             s20_lat = reg_entry["scratch"].get("20", {}).get("lat_ms", float("nan"))
