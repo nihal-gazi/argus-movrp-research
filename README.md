@@ -96,12 +96,12 @@ sequenceDiagram
     C-->>D: drop-off (30 s)
     D->>Dk: fly to recovery stop w (u before w on the route)
     alt drone arrives before truck
-        D-->>D: hover; hover energy counts against 160 Wh
+        D-->>D: hover, hover energy counts against 160 Wh
     else truck arrives before drone
-        T-->>T: wait at w; departure delayed
+        T-->>T: wait at w, departure delayed
     end
     Dk->>T: recovery (15 s separation between recoveries)
-    T->>T: continue; makespan = arrival of truck and all drones at depot N−1
+    T->>T: continue, makespan = arrival of truck and all drones at depot N−1
 ```
 
 | Parameter | Value | Parameter | Value |
