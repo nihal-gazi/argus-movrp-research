@@ -1,0 +1,45 @@
+cff-version: 1.2.0
+message: "If you use this code, benchmark or pretrained model, please cite the paper below."
+title: "ARGUS-MDVRP: probabilistic edge embeddings for warm-starting truck–multi-drone routing"
+type: software
+authors:
+  - family-names: Gazi
+    given-names: Nihal
+    affiliation: "Department of Computer Science and Engineering, Institute of Engineering & Management, Kolkata, India"
+  - family-names: Bhattacharya
+    given-names: Ayushman
+    affiliation: "Department of Computer Science and Engineering, JIS University, Kolkata, India"
+repository-code: "https://github.com/nihal-gazi/argus-movrp-research"
+license: MIT
+version: 0.2.0
+date-released: 2026-12-21
+keywords:
+  - truck-drone routing
+  - neural combinatorial optimization
+  - edge attention
+  - Transformer
+  - Kullback-Leibler divergence
+  - adaptive large neighborhood search
+  - warm start
+preferred-citation:
+  type: article
+  title: "Probabilistic Edge Embeddings for Warm-Starting Truck–Multi-Drone Routing"
+  authors:
+    - family-names: Gazi
+      given-names: Nihal
+      affiliation: "Department of Computer Science and Engineering, Institute of Engineering & Management, Kolkata, India"
+    - family-names: Bhattacharya
+      given-names: Ayushman
+      affiliation: "Department of Computer Science and Engineering, JIS University, Kolkata, India"
+    - family-names: Sarkar
+      given-names: Debasree
+      affiliation: "Institute of Engineering & Management, Kolkata, India"
+    - family-names: Saha
+      given-names: Goutam
+      affiliation: "Institute of Engineering & Management, Kolkata, India"
+    - family-names: Kunti
+      given-names: Saubhagya
+      affiliation: "Department of Computer Science and Engineering, Institute of Engineering & Management, Kolkata, India"
+  year: 2026
+  notes: "Manuscript prepared for the Journal of Network and Computer Applications."
+  url: "https://github.com/nihal-gazi/argus-movrp-research"

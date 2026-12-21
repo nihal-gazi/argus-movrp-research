@@ -464,7 +464,7 @@ Hardware used in the paper: a single NVIDIA RTX 4060 Ti (16 GB) for training (27
 ## 11. Citation
 
 ```bibtex
-@misc{bhattacharya2026argusmdvrp,
+@misc{gazi2026argusmdvrp,
   author = {Gazi, Nihal and Bhattacharya, Ayushman and Sarkar, Debasree and Saha, Goutam and Kunti, Saubhagya},
   title  = {Probabilistic Edge Embeddings for Warm-Starting Truck--Multi-Drone Routing},
   year   = {2026},
