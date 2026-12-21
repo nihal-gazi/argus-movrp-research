@@ -133,13 +133,13 @@ OOD $N=50$ & \ag, per-size & $(0.22, 4)$ & $+0.2541$ & 0.1425 & 0.9116 & 0.3393 
 
 \subsection{Controlled Comparison With Alternative Models}
 \label{subsec:ablation}
-Two questions are addressed here: how much of the gain comes from global attention and how much from the KL objective, and how \ag\ compares with other model families. To answer them, five models were trained for 25 epochs with the same data, random seeds, batch schedule, and optimizer. All 550 uniform and OOD test instances with $N \in \{32, 50\}$ were then decoded with the same \bbt\ decoder and evaluated at iteration~0, so that the learned edge representation is judged before any search takes place. The results are reported in Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation}, and six findings are drawn from them. The fourth and fifth come from follow-up runs with ten and with 200 ALNS iterations (Tables~\ref{tab:alns10} and~\ref{tab:alns200_models}), and the sixth from five training seeds.
+Two questions are addressed here: how much of the gain comes from global attention and how much from the KL objective, and how \ag\ compares with other model families. To answer them, five models were trained for 25 epochs with the same data, random seeds, batch schedule, and optimizer. All 550 uniform and OOD test instances with $N \in \{32, 50\}$ were then decoded with the same \bbt\ decoder and evaluated at iteration~0, so that the learned edge representation is judged before any search takes place. The results are reported in Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation}, and six findings are drawn from them. The fourth and fifth come from follow-up runs with short and with 200-iteration ALNS budgets (Tables~\ref{tab:alns10}, \ref{tab:budget_sweep}, and~\ref{tab:alns200_models}), and the sixth from five training seeds.
 
 \begin{enumerate}
     \item \emph{Comparison with \gat\ and \mlp.} The pointwise \mlp\ produced the longest one-shot routes, 98.72\,min (29.21\% gap) at uniform $N=32$ and 132.30\,min (27.96\%) at uniform $N=50$. \ag\ gave shorter routes than \mlp\ on 69.5--88.0\% of paired instances (by 2.63--5.62\,min, $p \le 4.76 \times 10^{-10}$). Message passing in \gat\ produced the highest truck PR-AUC of all models (0.3848 at uniform $N=32$ and 0.3392 at uniform $N=50$). Even so, \ag\ appeared to give shorter routes than \gat, by 2.75\,min at uniform $N=32$ (67.5\% of instances, $p = 2.37 \times 10^{-8}$), 4.16\,min at uniform $N=50$ (73.3\%, $p = 5.17 \times 10^{-13}$), 1.58\,min at OOD $N=32$ (68.0\%, $p = 4.48 \times 10^{-5}$), and 1.86\,min at OOD $N=50$ (67.0\%, $p = 7.34 \times 10^{-6}$).
     \item \emph{Precision--recall versus route quality.} When the KL head was replaced with a cross-entropy head on the same Transformer (\bce), the truck PR-AUC also increased (0.3684 against 0.2569 at uniform $N=32$), yet \ag\ gave shorter routes on 65.5--80.0\% of instances (by 1.59--4.53\,min, $p \le 1.70 \times 10^{-5}$). So, for a Transformer, a graph network, and an MLP alike, pointwise cross-entropy gave better edge-level scores but worse routes under greedy decoding. This mismatch between edge-level metrics and route quality is called a calibration gap in this paper.
     \item \emph{Global versus sparse attention.} \asp\ ($r = 0.20$) and \ag\ were statistically indistinguishable on all four test sets (paired $p = 0.500$, 0.444, 0.950, and 0.929; win rates of 44.0--51.3\%). Global attention is therefore not claimed to give better routes than sparse attention. It does remove the radius parameter, and training was 14.0\% faster (890.81\,s against 1,035.79\,s), because the fused attention kernel could run without an explicit mask.
-    \item \emph{Short refinement budgets.} In a separate run, the one-shot schedule of each 25-epoch model was refined by only ten ALNS iterations (Table~\ref{tab:alns10}). \ag\ gave the shortest mean makespan of the four models on all eight test sets, and its lead appeared to grow with instance size: it was 0.36--1.50\,min shorter than \bce, \gat, and \mlp\ at $N=12$ and 3.23--4.47\,min shorter at $N=100$. These differences were significant against all three models on every uniform set with $N \ge 50$ ($p \le 0.048$), and at $N=100$ they remained significant against all three after a Holm correction over the 24 comparisons ($p \le 0.0015$). For $N \le 32$, only the difference to \mlp\ was significant. Ten iterations started from the 50-epoch \ag\ schedule matched 14.6--18.1 iterations of cold-start ALNS for $N \ge 32$ and were significantly better than Scratch@10 on each of these sets except OOD $N=50$ ($p \le 0.0029$). The warm starts of \bce, \gat, and \mlp, in contrast, were not significantly better than Scratch@10 at $N=50$ or $N=100$ ($p \ge 0.15$).
+    \item \emph{Short refinement budgets.} In a separate run, the one-shot schedule of each 25-epoch model was refined by only ten ALNS iterations (Table~\ref{tab:alns10}). \ag\ gave the shortest mean makespan of the four models on all eight test sets, and its lead appeared to grow with instance size: it was 0.36--1.50\,min shorter than \bce, \gat, and \mlp\ at $N=12$ and 3.23--4.47\,min shorter at $N=100$. These differences were significant against all three models on every uniform set with $N \ge 50$ ($p \le 0.048$), and at $N=100$ they remained significant against all three after a Holm correction over the 24 comparisons ($p \le 0.0015$). For $N \le 32$, only the difference to \mlp\ was significant. Ten iterations started from the 50-epoch \ag\ schedule matched 14.6--18.1 iterations of cold-start ALNS for $N \ge 32$ and were significantly better than Scratch@10 on each of these sets except OOD $N=50$ ($p \le 0.0029$). The warm starts of \bce, \gat, and \mlp, in contrast, were not significantly better than Scratch@10 at $N=50$ or $N=100$ ($p \ge 0.15$). A budget sweep on the uniform sets with $N \in \{32, 50\}$ shows how quickly this lead fades (Table~\ref{tab:budget_sweep}); it comes from a separate run that kept only mean values, so no paired tests were made. Against \bce\ and \gat, \ag\ was 2.39--4.53\,min shorter at iteration~0 and 0.33--1.72\,min shorter after ten iterations, but within 0.30\,min after 25 and 50 iterations, a difference too small to separate without paired tests. Only \mlp\ remained behind, by 0.62\,min at $N=50$ after 50 iterations, and cold-start ALNS stayed 1.61--2.69\,min behind \ag\ at every budget. The useful range of the learned representation therefore ends between ten and 25 iterations.
     \item \emph{Persistence after longer search.} When the one-shot schedule of each 25-epoch model was refined by 200 iterations of plain ALNS with identical random seeds, all four learned warm starts ended within 0.65\,min of each other (Table~\ref{tab:alns200_models}). No paired difference between \ag\ and \bce, \gat, or \mlp\ was significant on any test set ($p \ge 0.071$), whereas every learned warm start remained better than Scratch@200 ($p \le 0.024$). The advantage of the KL objective therefore lies in the one-shot schedule and in short refinement of up to about ten iterations. This matters most when there is little time for search.
     \item \emph{Robustness to the training seed.} With seeds 42--46 (seed 42 being the run above), the mean makespan of \ag\ varied by 0.18--0.31\,min (s.d.), and \ag\ beat \bce, \gat, and \mlp\ in every seed on all four test sets. On per-instance makespans averaged over the seeds, it was shorter by 1.13--5.71\,min on 73.5--96.0\% of instances ($p \le 3.4 \times 10^{-8}$, significant after Holm correction), while \asp\ remained tied ($p \ge 0.071$).
 \end{enumerate}
@@ -215,6 +215,31 @@ OOD 50 & 82.14 & 81.18 & 14.6 & \textbf{80.67} & 81.56 & 81.49 & 82.88 \\
 \bottomrule
 \end{tabular}%
 }
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Mean makespan (min) of the 25-epoch models and of cold-start ALNS (Scratch) after 0, 10, 25, and 50 ALNS iterations on the uniform test sets with $N \in \{32, 50\}$, from a separate run that recorded mean values only. The shortest value per budget is shown in bold. Global: \ag; BCE: \bce; GAT: \gat; MLP: \mlp.}
+\label{tab:budget_sweep}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{ll cccc}
+\toprule
+\textbf{Test set} & \textbf{Model} & \textbf{@0} & \textbf{@10} & \textbf{@25} & \textbf{@50} \\
+\midrule
+\multirow{5}{*}{Uniform 32} & Global & \textbf{94.86} & \textbf{86.53} & \textbf{82.97} & 80.36 \\
+ & BCE & 97.25 & 86.86 & \textbf{82.97} & \textbf{80.26} \\
+ & GAT & 97.61 & 87.03 & 82.99 & 80.29 \\
+ & MLP & 98.72 & 87.69 & 83.38 & 80.53 \\
+ & Scratch & 96.75 & 88.55 & 84.58 & 82.28 \\
+\midrule
+\multirow{5}{*}{Uniform 50} & Global & \textbf{126.67} & \textbf{117.75} & \textbf{113.07} & 109.72 \\
+ & BCE & 131.20 & 119.47 & 113.37 & 109.72 \\
+ & GAT & 130.84 & 119.40 & 113.17 & \textbf{109.71} \\
+ & MLP & 132.30 & 120.15 & 114.44 & 110.34 \\
+ & Scratch & 128.91 & 120.44 & 115.40 & 111.81 \\
+\bottomrule
+\end{tabular}
 \end{table}
 
 \begin{table}[t]
